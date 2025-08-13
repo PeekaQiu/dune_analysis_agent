@@ -20,7 +20,6 @@ type handle struct {
 }
 
 func NewHandle(svc *svc.ServiceContext) *handle {
-	gin.SetMode(gin.ReleaseMode) // 设置为发布模式，减少调试输出
 	h := &handle{
 		srv:  gin.New(),
 		addr: "0.0.0.0:8080",
@@ -29,7 +28,6 @@ func NewHandle(svc *svc.ServiceContext) *handle {
 		h.addr = svc.Config.Addr
 	}
 
-	// 简化 tlog 初始化，避免重复输出
 	tlog.Init(
 		tlog.WithLabel(svc.Config.Tlog.Label),
 		tlog.WithMode(svc.Config.Tlog.Mode),
