@@ -1,0 +1,131 @@
+// Package logic 提供业务逻辑层实现
+package logic
+
+import (
+	"AIWorkHelper/internal/model"
+	"AIWorkHelper/pkg/encrypt"
+	"AIWorkHelper/pkg/token"
+	"AIWorkHelper/pkg/xerr"
+	"context"
+	"errors"
+	"time"
+
+	"AIWorkHelper/internal/domain"
+	"AIWorkHelper/internal/svc"
+)
+
+// User 用户业务逻辑接口
+type User interface {
+	// Login 用户登录验证
+	Login(ctx context.Context, req *domain.LoginReq) (resp *domain.LoginResp, err error)
+	// Info 根据ID获取用户信息
+	Info(ctx context.Context, req *domain.IdPathReq) (resp *domain.User, err error)
+	// Create 创建新用户
+	Create(ctx context.Context, req *domain.User) (err error)
+	// Edit 更新用户信息
+	Edit(ctx context.Context, req *domain.User) (err error)
+	// Delete 删除指定用户
+	Delete(ctx context.Context, req *domain.IdPathReq) (err error)
+	// List 分页查询用户列表
+	List(ctx context.Context, req *domain.UserListReq) (resp *domain.UserListResp, err error)
+	// UpdatePassword 更新用户密码
+	UpdatePassword(ctx context.Context, req *domain.UpdatePasswordReq) (err error)
+}
+
+// user 用户业务逻辑实现
+type user struct {
+	svcCtx *svc.ServiceContext // 服务上下文
+}
+
+// NewUser 创建用户业务逻辑实例
+func NewUser(svcCtx *svc.ServiceContext) User {
+	return &user{
+		svcCtx: svcCtx,
+	}
+}
+
+// Login 用户登录验证
+// 验证用户名和密码，成功后生成 JWT Token 并返回用户信息
+func (l *user) Login(ctx context.Context, req *domain.LoginReq) (resp *domain.LoginResp, err error) {
+	// 根据用户名查找用户
+	user, err := l.svcCtx.UserModel.FindByName(ctx, req.Name)
+	if err != nil {
+		return nil, err
+	}
+
+	// 验证密码是否正确
+	if !encrypt.ValidatePasswordHash(req.Password, user.Password) {
+		return nil, errors.New("密码错误")
+	}
+
+	// 生成 JWT Token
+	now := time.Now().Unix()
+	token, err := token.GetJwtToken(l.svcCtx.Config.Jwt.Secret, now, l.svcCtx.Config.Jwt.Expire, user.ID.Hex())
+	if err != nil {
+		return nil, xerr.WithMessagef(err, "Login|GetJwtToken err with name: %s", req.Name)
+	}
+
+	// 返回登录成功响应
+	return &domain.LoginResp{
+		Id:           user.ID.Hex(),                    // 用户ID
+		Name:         user.Name,                        // 用户名
+		AccessToken:  token,                            // JWT Token
+		AccessExpire: l.svcCtx.Config.Jwt.Expire + now, // Token 过期时间
+	}, nil
+}
+
+// 根据ID获取用户
+func (l *user) Info(ctx context.Context, req *domain.IdPathReq) (resp *domain.User, err error) {
+	return
+}
+
+// Create 创建新用户
+// 检查用户名是否已存在，设置默认密码，加密后保存到数据库
+func (l *user) Create(ctx context.Context, req *domain.User) (err error) {
+	// 检查用户名是否已存在
+	u, err := l.svcCtx.UserModel.FindByName(ctx, req.Name)
+	if err != nil && err != model.ErrNotUser {
+		return xerr.WithMessagef(err, "user model find by user err req.name %s", req.Name)
+	}
+	if u != nil {
+		return errors.New("已存在该用户")
+	}
+
+	// 设置用户密码，默认为 "123456"
+	password := "123456"
+	if len(req.Password) > 0 {
+		password = req.Password
+	}
+
+	// 加密密码
+	encryptPass, err := encrypt.GenPasswordHash([]byte(password))
+	if err != nil {
+		return xerr.WithMessagef(err, "encrypt.GenPasswordHash req.name %s", password)
+	}
+
+	// 创建用户记录
+	return l.svcCtx.UserModel.Insert(ctx, &model.User{
+		Name:     req.Name,            // 用户名
+		Password: string(encryptPass), // 加密后的密码
+	})
+}
+
+// 更新用户信息
+func (l *user) Edit(ctx context.Context, req *domain.User) (err error) {
+	return
+}
+
+// 删除指定用户
+func (l *user) Delete(ctx context.Context, req *domain.IdPathReq) (err error) {
+	return
+}
+
+// 分页查询用户
+func (l *user) List(ctx context.Context, req *domain.UserListReq) (resp *domain.UserListResp, err error) {
+	return
+}
+
+// 更新用户密码
+func (l *user) UpdatePassword(ctx context.Context, req *domain.UpdatePasswordReq) (err error) {
+	return
+}

@@ -1,0 +1,77 @@
+// Package svc 提供服务上下文和依赖注入
+package svc
+
+import (
+	"AIWorkHelper/internal/config"
+	"AIWorkHelper/internal/middleware"
+	"AIWorkHelper/internal/model"
+	"AIWorkHelper/pkg/mongoutil"
+	"context"
+	"go.mongodb.org/mongo-driver/mongo"
+)
+
+// ServiceContext 服务上下文，管理所有依赖组件
+type ServiceContext struct {
+	Config config.Config // 应用配置
+
+	// 数据库和模型
+	Mongo     *mongo.Database // MongoDB 数据库实例
+	UserModel model.UserModel // 用户模型
+
+	// 中间件
+	Jwt *middleware.Jwt // JWT 认证中间件
+}
+
+// NewServiceContext 创建服务上下文实例
+func NewServiceContext(c config.Config) (*ServiceContext, error) {
+	// 初始化 MongoDB 连接
+	mongoDb, err := mongoutil.MongodbDatabase(&mongoutil.MongodbConfig{
+		User:     c.Mongo.User,
+		Password: c.Mongo.Password,
+		Hosts:    c.Mongo.Hosts,
+		Port:     c.Mongo.Port,
+		Database: c.Mongo.Database,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	// 构建服务上下文
+	svc := &ServiceContext{
+		Config:    c,
+		Mongo:     mongoDb,
+		UserModel: model.NewUserModel(mongoDb),     // 初始化用户模型
+		Jwt:       middleware.NewJwt(c.Jwt.Secret), // 初始化 JWT 中间件
+	}
+
+	// 初始化系统用户数据
+	if err := initUser(svc); err != nil {
+		return nil, err
+	}
+
+	return svc, nil
+}
+
+// initUser 初始化系统管理员用户
+func initUser(svc *ServiceContext) error {
+	ctx := context.Background()
+
+	// 检查是否已存在管理员用户
+	systemUser, err := svc.UserModel.FindAdminUser(ctx)
+	if err != nil && err != model.ErrNotUser {
+		return err
+	}
+
+	// 如果管理员用户已存在，直接返回
+	if systemUser != nil {
+		return nil
+	}
+
+	// 创建默认管理员用户
+	return svc.UserModel.Insert(ctx, &model.User{
+		Name:     "root",                                                         // 默认管理员用户名
+		Password: "$2a$10$/UfHc5FZSS.gj7C7uWIOWeTao//mq.OMdmgSpW09AbCopkWPwl59e", // 加密后的密码，原密码123456
+		Status:   0,                                                              // 用户状态
+		IsAdmin:  true,                                                           // 管理员标识
+	})
+}

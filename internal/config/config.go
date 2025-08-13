@@ -1,0 +1,31 @@
+// Package config 提供应用程序配置结构定义
+package config
+
+import "gitee.com/dn-jinmin/tlog"
+
+// Config 应用程序配置结构
+type Config struct {
+	Name string // 应用程序名称
+	Addr string // 服务监听地址
+
+	// MongoDB 数据库配置
+	Mongo struct {
+		User     string   // 用户名
+		Password string   // 密码
+		Hosts    []string // 主机地址列表
+		Port     int      // 端口号
+		Database string   // 数据库名
+		Params   string   // 连接参数
+	}
+
+	// JWT Token 配置
+	Jwt struct {
+		Secret string // 签名密钥
+		Expire int64  // 过期时间（秒）
+	}
+
+	Tlog struct {
+		Mode  tlog.LogMod // 运行模式
+		Label string      // 加载日志输出的标签
+	}
+}
