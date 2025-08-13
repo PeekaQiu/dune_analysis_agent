@@ -1,7 +1,6 @@
 package api
 
 import (
-	"fmt"
 	"github.com/gin-gonic/gin"
 
 	"AIWorkHelper/internal/domain"
@@ -23,7 +22,6 @@ func NewUser(svcCtx *svc.ServiceContext, user logic.User) *User {
 }
 
 func (h *User) InitRegister(engine *gin.Engine) {
-	fmt.Println("DEBUG: InitRegister called") // 临时调试信息
 	g0 := engine.Group("v1/user")
 	g0.POST("/login", h.Login)
 

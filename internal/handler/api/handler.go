@@ -29,8 +29,8 @@ func NewHandle(svc *svc.ServiceContext) *handle {
 		h.addr = svc.Config.Addr
 	}
 
+	// 简化 tlog 初始化，避免重复输出
 	tlog.Init(
-		tlog.WithLoggerWriter(tlog.NewLoggerWriter()),
 		tlog.WithLabel(svc.Config.Tlog.Label),
 		tlog.WithMode(svc.Config.Tlog.Mode),
 	)
