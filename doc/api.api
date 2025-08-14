@@ -2,10 +2,10 @@
 syntax = "v1"
 
 // 导入其他 API 文件
-// base.api: 包含基础的通用数据结构
-// user.api: 包含用户相关的接口定义
-import "base.api"
-import "user.api"
+
+import "base.api"        // base.api: 包含基础的通用数据结构
+import "user.api"        // user.api: 包含用户相关的接口定义
+import "department.api"  // 部门相关接口定义
 
 // 项目基本信息配置
 info (

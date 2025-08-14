@@ -15,8 +15,10 @@ type ServiceContext struct {
 	Config config.Config // 应用配置
 
 	// 数据库和模型
-	Mongo     *mongo.Database // MongoDB 数据库实例
-	UserModel model.UserModel // 用户模型
+	Mongo               *mongo.Database           // MongoDB 数据库实例
+	UserModel           model.UserModel           // 用户模型
+	DepartmentModel     model.DepartmentModel     // 部门模型
+	DepartmentUserModel model.DepartmentUserModel //部门用户模型
 
 	// 中间件
 	Jwt *middleware.Jwt // JWT 认证中间件
@@ -38,10 +40,12 @@ func NewServiceContext(c config.Config) (*ServiceContext, error) {
 
 	// 构建服务上下文
 	svc := &ServiceContext{
-		Config:    c,
-		Mongo:     mongoDb,
-		UserModel: model.NewUserModel(mongoDb),     // 初始化用户模型
-		Jwt:       middleware.NewJwt(c.Jwt.Secret), // 初始化 JWT 中间件
+		Config:              c,
+		Mongo:               mongoDb,
+		UserModel:           model.NewUserModel(mongoDb),           // 初始化用户模型
+		DepartmentModel:     model.NewDepartmentModel(mongoDb),     // 初始化部门模型
+		DepartmentUserModel: model.NewDepartmentUserModel(mongoDb), // 初始化部门用户模型
+		Jwt:                 middleware.NewJwt(c.Jwt.Secret),       // 初始化 JWT 中间件
 	}
 
 	// 初始化系统用户数据
