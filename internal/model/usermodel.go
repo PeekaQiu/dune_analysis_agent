@@ -68,7 +68,7 @@ func (m *defaultUserModel) FindByName(ctx context.Context, name string) (*User, 
 	case nil:
 		return &user, nil
 	case mongo.ErrNoDocuments:
-		return nil, ErrNotUser
+		return nil, xerr.WithMessagef(ErrNotUser, "err %v ; name %v", ErrNotUser.Error(), name)
 	default:
 		return nil, err
 	}
