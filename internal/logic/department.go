@@ -40,7 +40,7 @@ func (l *department) Soa(ctx context.Context) (resp *domain.DepartmentSoaResp, e
 	}
 
 	groupDep := make(map[string][]*domain.Department, len(deps)) // 按父路径分组的部门映射
-	rootDep := make([]*domain.Department, 0)                    // 根部门列表
+	rootDep := make([]*domain.Department, 0)                     // 根部门列表
 
 	for i, _ := range deps {
 		if len(deps[i].ParentPath) == 0 { // 根部门（没有父路径）
@@ -200,37 +200,58 @@ func (l *department) SetDepartmentUsers(ctx context.Context, req *domain.SetDepa
 	return l.svcCtx.DepartmentUserModel.Inserts(ctx, req.DepId, req.UserIds) // 批量插入新的用户关联
 }
 
+// DepartmentUserInfo 获取用户部门信息业务逻辑（包含完整的上级部门层级）
 func (l *department) DepartmentUserInfo(ctx context.Context, req *domain.IdPathReq) (resp *domain.Department, err error) {
 	// 根据用户ID查找用户所属的部门关联
 	depUser, err := l.svcCtx.DepartmentUserModel.FindByUserId(ctx, req.Id)
 	if err != nil {
-		if err == model.ErrNotFound {
-			return nil, errors.New("用户未关联任何部门")
-		}
-		return nil, errors.New("查询用户部门关联失败: " + err.Error())
+		return nil, errors.New("用户未关联任何部门")
 	}
 
 	// 根据部门ID查找部门信息
 	dep, err := l.svcCtx.DepartmentModel.FindOne(ctx, depUser.DepId)
 	if err != nil {
-		if err == model.ErrDepartmentNotFound {
-			return nil, errors.New("用户关联的部门不存在，部门ID: " + depUser.DepId)
-		}
-		return nil, errors.New("查询部门信息失败，部门ID: " + depUser.DepId + ", 错误: " + err.Error())
+		return nil, errors.New("用户关联的部门不存在")
 	}
 
-	// 查找部门负责人信息
-	user, err := l.svcCtx.UserModel.FindOne(ctx, dep.LeaderId)
+	// 如果是根部门，直接返回
+	if len(dep.ParentPath) == 0 {
+		return dep.ToDepartment(), nil
+	}
+
+	// 解析父路径，获取所有上级部门ID
+	parentIds := model.ParseParentPath(dep.ParentPath)
+	pdeps, err := l.svcCtx.DepartmentModel.ListToMap(ctx, &domain.DepartmentListReq{
+		DepIds: parentIds,
+	})
 	if err != nil {
-		// 如果找不到负责人，不影响返回部门信息
-		var res domain.Department
-		copier.Copy(&res, dep)
-		return &res, nil
+		return nil, err
 	}
 
-	var res domain.Department
-	copier.Copy(&res, dep)
-	res.Leader = user.Name
+	// 构建完整的部门层级结构
+	var root *domain.Department
+	var node *domain.Department
+	for _, id := range parentIds {
+		if _, ok := pdeps[id]; !ok {
+			continue
+		}
 
-	return &res, nil
+		if root == nil {
+			// 第一个父部门作为根节点
+			root = pdeps[id].ToDepartment()
+			node = root
+			continue
+		}
+		// 构建层级关系
+		tmp := pdeps[id].ToDepartment()
+		node.Child = append(node.Child, tmp)
+		node = tmp
+	}
+
+	// 将用户直接关联的部门添加为最后一级
+	if node != nil {
+		node.Child = append(node.Child, dep.ToDepartment())
+	}
+
+	return root, nil
 }
