@@ -46,10 +46,11 @@ func (m *defaultDepartmentUserModel) Insert(ctx context.Context, data *Departmen
 	return err
 }
 
+// Inserts 批量插入部门用户关联
 func (m *defaultDepartmentUserModel) Inserts(ctx context.Context, depId string, uids []string) error {
 	data := make([]interface{}, 0, len(uids))
 	now := time.Now().Unix()
-	for _, uid := range uids {
+	for _, uid := range uids { // 为每个用户ID创建关联记录
 		data = append(data, &DepartmentUser{
 			ID:       primitive.NewObjectID(),
 			DepId:    depId,
@@ -58,17 +59,18 @@ func (m *defaultDepartmentUserModel) Inserts(ctx context.Context, depId string, 
 			UpdateAt: now,
 		})
 	}
-	_, err := m.col.InsertMany(ctx, data)
+	_, err := m.col.InsertMany(ctx, data) // 批量插入到MongoDB
 	return err
 }
 
+// AllToMap 查询所有部门用户关联并转换为Map结构
 func (m *defaultDepartmentUserModel) AllToMap(ctx context.Context) (map[string]*DepartmentUser, error) {
 	var (
 		data []*DepartmentUser
 		filter = bson.M{}
 	)
 
-	// 查询到数据
+	// 查询所有数据
 	err := entityList(ctx, m.col, filter, &data)
 	if err != nil {
 		return nil,  err
@@ -76,7 +78,7 @@ func (m *defaultDepartmentUserModel) AllToMap(ctx context.Context) (map[string]*
 
 	res := make( map[string]*DepartmentUser)
 	for i, _ := range data {
-		res[data[i].DepId] = data[i]
+		res[data[i].DepId] = data[i] // 以部门ID为key构建Map
 	}
 
 	return res, nil
@@ -120,6 +122,7 @@ func (m *defaultDepartmentUserModel) FindOne(ctx context.Context, id string) (*D
 	}
 }
 
+// FindByUserId 根据用户ID查找部门用户关联（返回最新的记录）
 func (m *defaultDepartmentUserModel) FindByUserId(ctx context.Context, uid string) (*DepartmentUser, error) {
 	var data DepartmentUser
 	// 按创建时间倒序排列，获取最新的记录
@@ -135,21 +138,25 @@ func (m *defaultDepartmentUserModel) FindByUserId(ctx context.Context, uid strin
 	}
 }
 
+// Update 更新部门用户关联
 func (m *defaultDepartmentUserModel) Update(ctx context.Context, data *DepartmentUser) error {
-	data.UpdateAt = time.Now().Unix()
+	data.UpdateAt = time.Now().Unix() // 更新时间戳
 	_, err := m.col.UpdateOne(ctx, bson.M{"_id": data.ID}, bson.M{"$set": data})
 	return err
 }
 
+// Delete 根据ID删除部门用户关联
 func (m *defaultDepartmentUserModel) Delete(ctx context.Context, id string) error {
-	oid, err := primitive.ObjectIDFromHex(id)
+	oid, err := primitive.ObjectIDFromHex(id) // 转换为ObjectID
 	if err != nil {
 		return ErrInvalidObjectId
 	}
 	_, err = m.col.DeleteOne(ctx, bson.M{"_id": oid})
 	return err
 }
+
+// DeleteByDepId 根据部门ID删除所有相关的用户关联
 func (m *defaultDepartmentUserModel) DeleteByDepId(ctx context.Context, id string) error {
-	_, err := m.col.DeleteMany(ctx, bson.M{"depId": id})
+	_, err := m.col.DeleteMany(ctx, bson.M{"depId": id}) // 删除该部门的所有用户关联
 	return err
 }

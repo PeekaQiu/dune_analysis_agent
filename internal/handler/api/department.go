@@ -61,78 +61,82 @@ func (h *Department) Info(ctx *gin.Context) {
 	}
 }
 
+// Create 创建部门处理器
 func (h *Department) Create(ctx *gin.Context) {
 	var req domain.Department
-	if err := httpx.BindAndValidate(ctx, &req); err != nil {
+	if err := httpx.BindAndValidate(ctx, &req); err != nil { // 绑定并验证请求参数
 		httpx.FailWithErr(ctx, err)
 		return
 	}
 
-	err := h.department.Create(ctx.Request.Context(), &req)
+	err := h.department.Create(ctx.Request.Context(), &req) // 调用业务逻辑创建部门
 	if err != nil {
 		httpx.FailWithErr(ctx, err)
 	} else {
-		httpx.Ok(ctx)
+		httpx.Ok(ctx) // 返回成功响应
 	}
 }
 
+// Edit 更新部门处理器
 func (h *Department) Edit(ctx *gin.Context) {
 	var req domain.Department
-	if err := httpx.BindAndValidate(ctx, &req); err != nil {
+	if err := httpx.BindAndValidate(ctx, &req); err != nil { // 绑定并验证请求参数
 		httpx.FailWithErr(ctx, err)
 		return
 	}
 
-	err := h.department.Edit(ctx.Request.Context(), &req)
+	err := h.department.Edit(ctx.Request.Context(), &req) // 调用业务逻辑更新部门
 	if err != nil {
 		httpx.FailWithErr(ctx, err)
 	} else {
-		httpx.Ok(ctx)
+		httpx.Ok(ctx) // 返回成功响应
 	}
 }
 
+// Delete 删除部门处理器
 func (h *Department) Delete(ctx *gin.Context) {
 	var req domain.IdPathReq
-	if err := httpx.BindAndValidate(ctx, &req); err != nil {
+	if err := httpx.BindAndValidate(ctx, &req); err != nil { // 绑定并验证路径参数
 		httpx.FailWithErr(ctx, err)
 		return
 	}
 
-	err := h.department.Delete(ctx.Request.Context(), &req)
+	err := h.department.Delete(ctx.Request.Context(), &req) // 调用业务逻辑删除部门
 	if err != nil {
 		httpx.FailWithErr(ctx, err)
 	} else {
-		httpx.Ok(ctx)
+		httpx.Ok(ctx) // 返回成功响应
 	}
 }
 
+// SetDepartmentUsers 设置部门用户处理器
 func (h *Department) SetDepartmentUsers(ctx *gin.Context) {
 	var req domain.SetDepartmentUser
-	if err := httpx.BindAndValidate(ctx, &req); err != nil {
+	if err := httpx.BindAndValidate(ctx, &req); err != nil { // 绑定并验证请求参数
 		httpx.FailWithErr(ctx, err)
 		return
 	}
 
-	err := h.department.SetDepartmentUsers(ctx.Request.Context(), &req)
+	err := h.department.SetDepartmentUsers(ctx.Request.Context(), &req) // 调用业务逻辑设置部门用户
 	if err != nil {
 		httpx.FailWithErr(ctx, err)
 	} else {
-		httpx.Ok(ctx)
+		httpx.Ok(ctx) // 返回成功响应
 	}
 }
 
-// 获取用户的部门信息
+// DepartmentUserInfo 获取用户部门信息处理器
 func (h *Department) DepartmentUserInfo(ctx *gin.Context) {
 	var req domain.IdPathReq
-	if err := httpx.BindAndValidate(ctx, &req); err != nil {
+	if err := httpx.BindAndValidate(ctx, &req); err != nil { // 绑定并验证路径参数
 		httpx.FailWithErr(ctx, err)
 		return
 	}
 
-	res, err := h.department.DepartmentUserInfo(ctx.Request.Context(), &req)
+	res, err := h.department.DepartmentUserInfo(ctx.Request.Context(), &req) // 调用业务逻辑获取用户部门信息
 	if err != nil {
 		httpx.FailWithErr(ctx, err)
 	} else {
-		httpx.OkWithData(ctx, res)
+		httpx.OkWithData(ctx, res) // 返回成功响应和数据
 	}
 }

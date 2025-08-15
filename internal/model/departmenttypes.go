@@ -20,18 +20,23 @@ type Department struct {
 	CreateAt   int64              `bson:"createAt,omitempty" json:"createAt,omitempty"`     // 创建时间
 }
 
+// DepartmentParentPath 构建部门父路径
+// 将父路径和当前ID拼接，用冒号分隔
 func DepartmentParentPath(path string, id string) string {
 	return path + ":" + id
 }
 
+// ParseParentPath 解析父路径字符串
+// 将路径字符串按冒号分割，返回ID数组（去掉第一个空元素）
 func ParseParentPath(parentPath string) []string {
 	res := strings.Split(parentPath, ":")
-	return res[1:]
+	return res[1:] // 去掉第一个空字符串
 }
 
+// ToDepartment 将数据模型转换为领域模型
 func (d *Department) ToDepartment() *domain.Department {
 	return &domain.Department{
-		Id:         d.ID.Hex(),
+		Id:         d.ID.Hex(),    // ObjectID转换为字符串
 		Name:       d.Name,
 		ParentId:   d.ParentId,
 		Level:      d.Level,
