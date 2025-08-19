@@ -19,3 +19,22 @@ func entityUpdateOrInsert(ctx context.Context, col *mongo.Collection, filter int
 	_, err := col.UpdateOne(ctx, filter, update, options.Update().SetUpsert(true))
 	return err
 }
+
+// Pagination 处理分页
+func Pagination(page, count int) (setLimit, setSkip *int64) {
+	setLimit = new(int64)
+	setSkip = new(int64)
+
+	if page <= 0 {
+		page = 0
+	}
+
+	if count <= 0 {
+		count = 1000
+	}
+
+	*setLimit = int64(count)
+	*setSkip = int64(count * page)
+
+	return setLimit, setSkip
+}
