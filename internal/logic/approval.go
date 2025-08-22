@@ -73,16 +73,18 @@ func (l *approval) Create(ctx context.Context, req *domain.Approval) (resp *doma
 	var abstract string
 	switch model.ApprovalType(req.Type) {
 	case model.LeaveApproval:
-		approval.Leave = &model.Leave{
-			Type:      model.LeaveType(req.Leave.Type),
-			StartTime: req.Leave.StartTime,
-			EndTime:   req.Leave.EndTime,
-			Reason:    req.Leave.Reason,
-			TimeType:  model.TimeFormatType(req.Leave.TimeType),
+		if req.Leave != nil {
+			approval.Leave = &model.Leave{
+				Type:      model.LeaveType(req.Leave.Type),
+				StartTime: req.Leave.StartTime,
+				EndTime:   req.Leave.EndTime,
+				Reason:    req.Leave.Reason,
+				TimeType:  model.TimeFormatType(req.Leave.TimeType),
+			}
+			abstract = fmt.Sprintf("【%s】: 【%s】-【%s】", model.LeaveType(req.Leave.Type).ToString(),
+				timeutil.Format(req.Leave.StartTime), timeutil.Format(req.Leave.EndTime))
+			approval.Reason = req.Leave.Reason
 		}
-		abstract = fmt.Sprintf("【%s】: 【%s】-【%s】", model.LeaveType(req.Leave.Type).ToString(),
-			timeutil.Format(req.Leave.StartTime), timeutil.Format(req.Leave.EndTime))
-		approval.Reason = req.Leave.Reason
 	case model.GoOutApproval:
 		approval.GoOut = &model.GoOut{
 			StartTime: req.GoOut.StartTime,
