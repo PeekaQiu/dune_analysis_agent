@@ -22,6 +22,7 @@ type ServiceContext struct {
 	TodoModel           model.TodoModel           // 待办模型
 	UserTodoModel       model.UserTodoModel       // 用户待办模型
 	TodoRecordModel     model.TodoRecordModel     // 待办记录模型
+	ApprovalModel       model.ApprovalModel       // 审批模型
 
 	// 中间件
 	Jwt *middleware.Jwt // JWT 认证中间件
@@ -51,6 +52,7 @@ func NewServiceContext(c config.Config) (*ServiceContext, error) {
 		TodoModel:           model.NewTodoModel(mongoDb),           // 初始化待办模型
 		UserTodoModel:       model.NewUserTodoModel(mongoDb),       // 初始化用户待办模型
 		TodoRecordModel:     model.NewTodoRecordModel(mongoDb),     // 初始化待办记录模型
+		ApprovalModel:       model.NewApprovalModel(mongoDb),       // 初始化审批模型
 		Jwt:                 middleware.NewJwt(c.Jwt.Secret),       // 初始化 JWT 中间件
 	}
 
