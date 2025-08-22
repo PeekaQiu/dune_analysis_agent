@@ -9,8 +9,8 @@ import (
 type ApprovalOptionType int
 
 const (
-	ApprovalSubmit ApprovalOptionType = iota + 1
-	ApprovalAudit
+	ApprovalSubmit ApprovalOptionType = iota + 1 // 我提交的
+	ApprovalAudit                              // 我审核的
 )
 
 // ApprovalType 审批类型
@@ -132,40 +132,43 @@ const (
 )
 
 type (
+	// Approval 审批数据模型
 	Approval struct {
-		ID primitive.ObjectID `bson:"_id,omitempty" json:"id,omitempty"`
-		// TODO: Fill your own fields
-		UserId   string         `bson:"userId,omitempty" json:"userId,omitempty"`
-		No       string         `bson:"no,omitempty" json:"no,omitempty"`
-		Type     ApprovalType   `bson:"type,omitempty" json:"type,omitempty"`
-		Status   ApprovalStatus `bson:"status,omitempty" json:"status,omitempty"`
-		Title    string         `bson:"title,omitempty" json:"title,omitempty"`
-		Abstract string         `bson:"abstract,omitempty" json:"abstract,omitempty"`
-		Reason   string         `bson:"reason,omitempty" json:"reason,omitempty"`
+		ID primitive.ObjectID `bson:"_id,omitempty" json:"id,omitempty"` // 数据库ID
 
-		ApprovalId    string      `bson:"approvalId,omitempty"`
-		ApprovalIdx   int         `bson:"approvalIdx,omitempty"`
-		Approvers     []*Approver `base:"approvers,omitempty"`
-		CopyPersons   []*Approver `base:"copyPersons,omitempty"`
-		Participation []string    `bson:"participation,omitempty"`
+		UserId   string         `bson:"userId,omitempty" json:"userId,omitempty"`     // 申请人用户ID
+		No       string         `bson:"no,omitempty" json:"no,omitempty"`             // 审批编号
+		Type     ApprovalType   `bson:"type,omitempty" json:"type,omitempty"`         // 审批类型
+		Status   ApprovalStatus `bson:"status,omitempty" json:"status,omitempty"`       // 审批状态
+		Title    string         `bson:"title,omitempty" json:"title,omitempty"`         // 审批标题
+		Abstract string         `bson:"abstract,omitempty" json:"abstract,omitempty"`   // 审批摘要
+		Reason   string         `bson:"reason,omitempty" json:"reason,omitempty"`       // 申请理由
 
-		FinishAt    int64 `bson:"finishAt,omitempty" json:"finishAt,omitempty"`
-		FinishDay   int64 `bson:"finishDay,omitempty" json:"finishDay,omitempty"`
-		FinishMonth int64 `bson:"finishMonth,omitempty" json:"finishMonth,omitempty"`
-		FinishYeas  int64 `bson:"finishYeas,omitempty" json:"finishYeas,omitempty"`
+		ApprovalId    string      `bson:"approvalId,omitempty"`    // 当前审批人ID
+		ApprovalIdx   int         `bson:"approvalIdx,omitempty"`   // 当前审批人索引
+		Approvers     []*Approver `bson:"approvers,omitempty"`     // 审批人列表
+		CopyPersons   []*Approver `bson:"copyPersons,omitempty"`   // 抄送人列表
+		Participation []string    `bson:"participation,omitempty"` // 参与人员ID列表
 
-		MakeCard *MakeCard `bson:"makeCard,omitempty" json:"makeCard,omitempty"`
-		Leave    *Leave    `bson:"leave,omitempty" json:"leave,omitempty"`
-		GoOut    *GoOut    `bson:"goOut,omitempty" json:"goOut,omitempty"`
+		FinishAt    int64 `bson:"finishAt,omitempty" json:"finishAt,omitempty"`       // 完成时间戳
+		FinishDay   int64 `bson:"finishDay,omitempty" json:"finishDay,omitempty"`     // 完成日期
+		FinishMonth int64 `bson:"finishMonth,omitempty" json:"finishMonth,omitempty"` // 完成月份
+		FinishYeas  int64 `bson:"finishYeas,omitempty" json:"finishYeas,omitempty"`   // 完成年份
 
-		UpdateAt int64 `bson:"updateAt,omitempty" json:"updateAt,omitempty"`
-		CreateAt int64 `bson:"createAt,omitempty" json:"createAt,omitempty"`
+		MakeCard *MakeCard `bson:"makeCard,omitempty" json:"makeCard,omitempty"` // 补卡申请详情
+		Leave    *Leave    `bson:"leave,omitempty" json:"leave,omitempty"`       // 请假申请详情
+		GoOut    *GoOut    `bson:"goOut,omitempty" json:"goOut,omitempty"`       // 外出申请详情
+
+		UpdateAt int64 `bson:"updateAt,omitempty" json:"updateAt,omitempty"` // 更新时间戳
+		CreateAt int64 `bson:"createAt,omitempty" json:"createAt,omitempty"` // 创建时间戳
 	}
+
+	// Approver 审批人数据模型
 	Approver struct {
-		UserId   string         `bson:"userId,omitempty"`
-		UserName string         `bson:"userName,omitempty"`
-		Status   ApprovalStatus `bson:"status,omitempty"`
-		Reason   string         `bson:"reason,omitempty"`
+		UserId   string         `bson:"userId,omitempty"`   // 用户ID
+		UserName string         `bson:"userName,omitempty"` // 用户姓名
+		Status   ApprovalStatus `bson:"status,omitempty"`  // 审批状态
+		Reason   string         `bson:"reason,omitempty"`   // 审批理由
 	}
 
 	// MakeCard 补卡
@@ -195,7 +198,9 @@ type (
 	// ..
 )
 
+// ToDomainApprovalInfo 将数据库模型转换为审批详情响应模型
 func (m *Approval) ToDomainApprovalInfo() *domain.ApprovalInfoResp {
+	// 初始化响应模型
 	res := &domain.ApprovalInfoResp{
 		Id:          m.ID.Hex(),
 		No:          m.No,
@@ -213,6 +218,7 @@ func (m *Approval) ToDomainApprovalInfo() *domain.ApprovalInfoResp {
 		CreateAt:    m.CreateAt,
 	}
 
+	// 根据审批类型转换不同的审批详情
 	switch ApprovalType(res.Type) {
 	case LeaveApproval:
 		res.Leave = &domain.Leave{
@@ -240,9 +246,10 @@ func (m *Approval) ToDomainApprovalInfo() *domain.ApprovalInfoResp {
 	return res
 }
 
+// ToDomainApprovalList 将数据库模型转换为审批列表项响应模型
 func (m *Approval) ToDomainApprovalList() *domain.ApprovalList {
 	return &domain.ApprovalList{
-		Id:       m.ApprovalId,
+		Id:       m.ID.Hex(), // 使用数据库ID作为唯一标识
 		Type:     int(m.Type),
 		Status:   int(m.Status),
 		Title:    m.Title,
