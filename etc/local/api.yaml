@@ -5,6 +5,9 @@
 Name: api                    # 应用程序名称
 Addr: 0.0.0.0:8888          # API 服务监听地址和端口，0.0.0.0 表示监听所有网络接口
 
+Ws:
+  Addr: 0.0.0.0:9000       # websocket server监听地址
+
 # MongoDB 数据库配置
 Mongo:
   User: ""                   # MongoDB 用户名，空字符串表示无认证
