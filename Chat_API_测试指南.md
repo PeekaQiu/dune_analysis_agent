@@ -44,6 +44,90 @@ wscat -c ws://localhost:9000/ws -H "websocket:{your_token}"
 
 ---
 
+
+## 🚀 准备工作：创建测试用户
+
+为了完整测试聊天功能，我们需要至少三个用户。系统默认只有一个 `root` 管理员。以下步骤将指导您创建 `testuser1` 和 `testuser2`。
+
+### 0.1 获取管理员Token
+
+首先，我们需要使用 `root` 账户登录，以获取创建新用户所需的管理员权限 Token。
+
+**请求命令**
+```bash
+curl -X POST http://localhost:8888/v1/user/login \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "root",
+    "password": "123456"
+  }'
+```
+
+**成功响应示例 (记录 token)**
+```json
+{
+  "code": 200,
+  "data": {
+    "id": "689abec2f9e967e48510fe3f",
+    "name": "root",
+    "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+    "accessExpire": 1764767542
+  },
+  "msg": "success"
+}
+```
+
+### 0.2 创建 `testuser1`
+
+使用上一步获取的 `root` Token，发送以下请求来创建 `testuser1`。
+
+**请求命令**
+```bash
+curl -X POST http://localhost:8888/v1/user \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer {root_token}" \
+  -d '{
+    "name": "testuser1",
+    "password": "123456",
+    "status": 1
+  }'
+```
+
+**成功响应示例**
+```json
+{
+    "code": 200,
+    "data": {},
+    "msg": "success"
+}
+```
+
+### 0.3 创建 `testuser2`
+
+使用同一个 `root` Token，发送请求创建 `testuser2`。
+
+**请求命令**
+```bash
+curl -X POST http://localhost:8888/v1/user \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer {root_token}" \
+  -d '{
+    "name": "testuser2",
+    "password": "123456",
+    "status": 1
+  }'
+```
+
+**成功响应示例**
+```json
+{
+    "code": 200,
+    "data": {},
+    "msg": "success"
+}
+```
+
+---
 ## 🔐 第一步：用户登录获取Token和ID
 
 ### 测试目的
