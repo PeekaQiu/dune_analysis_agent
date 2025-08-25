@@ -8,6 +8,7 @@ import (
 	"AIWorkHelper/pkg/xerr"
 	"context"
 	"errors"
+		"strings"
 	"time"
 
 	"AIWorkHelper/internal/domain"
@@ -84,7 +85,7 @@ func (l *user) Info(ctx context.Context, req *domain.IdPathReq) (resp *domain.Us
 func (l *user) Create(ctx context.Context, req *domain.User) (err error) {
 	// 检查用户名是否已存在
 	u, err := l.svcCtx.UserModel.FindByName(ctx, req.Name)
-	if err != nil && err != model.ErrNotUser {
+	if err != nil && !strings.Contains(err.Error(), model.ErrNotUser.Error()) {
 		return xerr.WithMessagef(err, "user model find by user err req.name %s", req.Name)
 	}
 	if u != nil {
