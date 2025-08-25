@@ -6,6 +6,7 @@ import (
 	"AIWorkHelper/pkg/encrypt"
 	"AIWorkHelper/pkg/token"
 	"AIWorkHelper/pkg/xerr"
+
 	"context"
 	"errors"
 		"strings"
@@ -58,6 +59,9 @@ func (l *user) Login(ctx context.Context, req *domain.LoginReq) (resp *domain.Lo
 	if !encrypt.ValidatePasswordHash(req.Password, user.Password) {
 		return nil, errors.New("密码错误")
 	}
+
+
+
 
 	// 生成 JWT Token
 	now := time.Now().Unix()

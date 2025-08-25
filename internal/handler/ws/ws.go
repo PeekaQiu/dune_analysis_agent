@@ -157,18 +157,21 @@ func (s *Ws) sendByUids(ctx context.Context, msg interface{}, uids ...string) er
 }
 
 func (s *Ws) auth(r *http.Request) (uid string, tokenStr string, err error) {
-	tok := r.Header.Get("websocket")
-	if tok == "" {
-		return "", "", errors.New("没有登入，不存在访问权限")
-	}
+		tok := r.Header.Get("websocket")
+		if tok == "" {
+			return "", "", errors.New("没有登入，不存在访问权限")
+		}
 
-	claims, tokenStr, err := s.tokenParser.ParseToken(tok)
-	if err != nil {
-		return "", "", err
-	}
 
-	return claims[token.Identify].(string), tokenStr, nil
-}
+
+
+		claims, tokenStr, err := s.tokenParser.ParseToken(tok)
+		if err != nil {
+			return "", "", err
+		}
+
+		return claims[token.Identify].(string), tokenStr, nil
+	}
 
 // 处理连接
 func (s *Ws) handleConn(conn *websocket.Conn, uid, tok string) {

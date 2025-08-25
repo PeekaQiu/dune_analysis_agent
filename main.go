@@ -34,26 +34,25 @@ func main() {
 	var cfg config.Config
 	conf.MustLoad(*configFile, &cfg)
 
+	// 初始化唯一服务上下文
+	svcContext, err := svc.NewServiceContext(cfg)
+	if err != nil {
+		panic(err)
+	}
+
 	sw.Add(1)
 	// 运行http服务
 	go func() {
 		defer sw.Done()
-		svc, err := svc.NewServiceContext(cfg)
-		if err != nil {
-			panic(err)
-		}
-		srv := api.NewHandle(svc)
+		srv := api.NewHandle(svcContext)
 		srv.Run()
 	}()
+
 	sw.Add(1)
 	// 运行websocket服务
 	go func() {
 		defer sw.Done()
-		svc, err := svc.NewServiceContext(cfg)
-		if err != nil {
-			panic(err)
-		}
-		srv := ws.NewWs(svc)
+		srv := ws.NewWs(svcContext)
 		srv.Run()
 	}()
 
