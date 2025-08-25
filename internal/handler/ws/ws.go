@@ -30,14 +30,24 @@ type Ws struct {
 }
 
 func NewWs(svc *svc.ServiceContext) *Ws {
+	tlog.Init(
+		tlog.WithLoggerWriter(tlog.NewLoggerWriter()),
+		tlog.WithLabel(svc.Config.Tlog.Label),
+		tlog.WithMode(svc.Config.Tlog.Mode),
+	)
+
 	return &Ws{
 		Upgrader: websocket.Upgrader{
-			// 允许所有CORS跨域请求
 			CheckOrigin: func(r *http.Request) bool {
 				return true
 			},
 		},
-		svc: svc,
+		svc:         svc,
+		chat:        logic.NewChat(svc),
+		tokenParser: token.NewTokenParse(svc.Config.Jwt.Secret),
+
+		uidToConn: make(map[string]*websocket.Conn),
+		ConnToUid: make(map[*websocket.Conn]string),
 	}
 }
 
