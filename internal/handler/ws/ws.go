@@ -31,6 +31,12 @@ type Ws struct {
 
 func NewWs(svc *svc.ServiceContext) *Ws {
 	return &Ws{
+		Upgrader: websocket.Upgrader{
+			// 允许所有CORS跨域请求
+			CheckOrigin: func(r *http.Request) bool {
+				return true
+			},
+		},
 		svc: svc,
 	}
 }
