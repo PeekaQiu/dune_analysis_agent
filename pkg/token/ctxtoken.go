@@ -7,7 +7,7 @@ import (
 )
 
 // Identify JWT Token 中用户标识的键名
-const Identify = "imooc.com"
+const Identify = "aiworkhelper"
 
 // GetJwtToken 生成 JWT Token
 // secretKey: 签名密钥

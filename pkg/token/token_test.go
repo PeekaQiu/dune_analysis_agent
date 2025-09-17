@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-var TestSecretKey = "imooc.com"
+var TestSecretKey = "aiworkhelper"
 
 func TestGenToken(t *testing.T) {
 	now := time.Now().Unix()

@@ -2,7 +2,7 @@ syntax = "v1"
 
 info (
 	title: "后台系统admin"
-	author: "gitee.com/dn-jinmin"
+	author: "鹏哥"
 )
 
 type (

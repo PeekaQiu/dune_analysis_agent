@@ -33,5 +33,5 @@ Mongo:
 
 # JWT Token 配置
 Jwt:
-  Secret: "imooc.com"             # JWT 签名密钥，用于 Token 的签名和验证
+  Secret: "wiworkhelper"             # JWT 签名密钥，用于 Token 的签名和验证
   Expire: 8640000                 # Token 过期时间（秒），8640000秒 = 100天
