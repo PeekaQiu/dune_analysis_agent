@@ -32,4 +32,9 @@ type Config struct {
 	Ws struct {
 		Addr string
 	}
+
+	Langchain struct {
+		Url    string
+		ApiKey string
+	}
 }

@@ -156,113 +156,114 @@ type TodoListResp struct {
 	List  []*Todo `json:"data"`
 }
 
-// Approver 审批人信息结构体
 type Approver struct {
-	UserId   string `json:"userId"`                   // 用户ID
-	UserName string `json:"userName"`                 // 用户姓名
-	Status   int    `json:"status"`                   // 审批状态：1=待处理 2=已通过 3=已拒绝
-	Reason   string `json:"reason,omitempty"`         // 审批理由或备注
+	UserId   string `json:"userId"`
+	UserName string `json:"userName"`
+	Status   int    `json:"status"`
+	Reason   string `json:"reason,omitempty"` //请假原由
 }
 
-// MakeCard 补卡申请信息结构体
 type MakeCard struct {
-	Date      int64  `json:"date,omitempty" mapstructure:"date,omitempty"`                   // 补卡时间戳
-	Reason    string `json:"reason,omitempty" mapstructure:"reason,omitempty"`               // 补卡理由
-	Day       int64  `json:"day,omitempty" mapstructure:"day,omitempty"`                     // 补卡日期(格式：20221011)
-	CheckType int    `json:"workCheckType,omitempty" mapstructure:"workCheckType,omitempty"` // 补卡类型：1=上班 2=下班
+	Date      int64  `json:"date,omitempty" mapstructure:"date,omitempty"`                   //补卡时间
+	Reason    string `json:"reason,omitempty" mapstructure:"reason,omitempty"`               //补卡理由
+	Day       int64  `json:"day,omitempty" mapstructure:"day,omitempty"`                     //补卡日期(20221011)
+	CheckType int    `json:"workCheckType,omitempty" mapstructure:"workCheckType,omitempty"` //补卡类型
 }
 
-// Leave 请假申请信息结构体
 type Leave struct {
-	Type      int     `json:"type,omitempty" mapstructure:"type,omitempty"`           // 请假类型：1=事假 2=病假 3=年假等
-	StartTime int64   `json:"startTime,omitempty" mapstructure:"startTime,omitempty"` // 请假开始时间戳
-	EndTime   int64   `json:"endTime,omitempty" mapstructure:"endTime,omitempty"`     // 请假结束时间戳
-	Duration  float32 `json:"duration,omitempty" mapstructure:"duration,omitempty"`   // 请假时长
-	Reason    string  `json:"reason,omitempty" mapstructure:"reason,omitempty"`       // 请假原因
-	TimeType  int     `json:"timeType,omitempty" mapstructure:"timeType,omitempty"`   // 时间类型：1=小时 2=天
+	Type      int     `json:"type,omitempty" mapstructure:"type,omitempty"`           //请假类型
+	StartTime int64   `json:"startTime,omitempty" mapstructure:"startTime,omitempty"` //开始时间
+	EndTime   int64   `json:"endTime,omitempty" mapstructure:"endTime,omitempty"`     //结束时间
+	Duration  float32 `json:"duration,omitempty" mapstructure:"duration,omitempty"`   //时长
+	Reason    string  `json:"reason,omitempty" mapstructure:"reason,omitempty"`       //请假原由
+	TimeType  int     `json:"timeType,omitempty" mapstructure:"timeType,omitempty"`   //请假类型  1=小时 2=天
 }
 
-// GoOut 外出申请信息结构体
 type GoOut struct {
-	StartTime int64   `json:"startTime,omitempty" mapstructure:"omitempty"` // 外出开始时间戳
-	EndTime   int64   `json:"endTime,omitempty" mapstructure:"omitempty"`   // 外出结束时间戳
-	Duration  float32 `json:"duration,omitempty" mapstructure:"omitempty"`  // 外出时长
-	Reason    string  `json:"reason,omitempty" mapstructure:"omitempty"`    // 外出原因
+	StartTime int64   `json:"startTime,omitempty" mapstructure:"omitempty"` //开始时间
+	EndTime   int64   `json:"endTime,omitempty" mapstructure:"omitempty"`   //结束时间
+	Duration  float32 `json:"duration,omitempty" mapstructure:"omitempty"`  //时长
+	Reason    string  `json:"reason,omitempty" mapstructure:"omitempty"`    //请假原由
 }
 
-// Approval 审批申请结构体
 type Approval struct {
-	Id          string    `json:"id,omitempty"`          // 审批ID
-	UserId      string    `json:"userId,omitempty"`      // 申请人用户ID
-	No          string    `json:"no,omitempty"`          // 审批编号
-	Type        int       `json:"type,omitempty"`        // 审批类型：1=请假 2=外出 3=补卡
-	Status      int       `json:"status,omitempty"`      // 审批状态：1=处理中 2=已通过 3=已拒绝 4=已撤销
-	Title       string    `json:"title,omitempty"`       // 审批标题
-	Abstract    string    `json:"abstract,omitempty"`    // 审批摘要
-	Reason      string    `json:"reason,omitempty"`      // 申请理由
-	FinishAt    int64     `json:"finishAt,omitempty"`    // 完成时间戳
-	FinishDay   int64     `json:"finishDay,omitempty"`   // 完成日期
-	FinishMonth int64     `json:"finishMonth,omitempty"` // 完成月份
-	FinishYeas  int64     `json:"finishYeas,omitempty"`  // 完成年份
-	MakeCard    *MakeCard `json:"makeCard,omitempty"`    // 补卡申请详情
-	Leave       *Leave    `json:"leave,omitempty"`       // 请假申请详情
-	GoOut       *GoOut    `json:"goOut,omitempty"`       // 外出申请详情
-	UpdateAt    int64     `json:"updateAt,omitempty"`    // 更新时间戳
-	CreateAt    int64     `json:"createAt,omitempty"`    // 创建时间戳
+	Id          string    `json:"id,omitempty"`
+	UserId      string    `json:"userId,omitempty"`
+	No          string    `json:"no,omitempty"`
+	Type        int       `json:"type,omitempty"`
+	Status      int       `json:"status,omitempty"`
+	Title       string    `json:"title,omitempty"`
+	Abstract    string    `json:"abstract,omitempty"`
+	Reason      string    `json:"reason,omitempty"`
+	FinishAt    int64     `json:"finishAt,omitempty"`
+	FinishDay   int64     `json:"finishDay,omitempty"`
+	FinishMonth int64     `json:"finishMonth,omitempty"`
+	FinishYeas  int64     `json:"finishYeas,omitempty"`
+	MakeCard    *MakeCard `json:"makeCard,omitempty"`
+	Leave       *Leave    `json:"leave,omitempty"`
+	GoOut       *GoOut    `json:"goOut,omitempty"`
+	UpdateAt    int64     `json:"updateAt,omitempty"`
+	CreateAt    int64     `json:"createAt,omitempty"`
 }
 
-// ApprovalInfoResp 审批详情响应结构体
 type ApprovalInfoResp struct {
-	Id          string      `json:"id"`          // 审批ID
-	User        *Approver   `json:"user"`        // 申请人信息
-	No          string      `json:"no"`          // 审批编号
-	Type        int         `json:"type"`        // 审批类型：1=请假 2=外出 3=补卡
-	Status      int         `json:"status"`      // 审批状态：1=处理中 2=已通过 3=已拒绝 4=已撤销
-	Title       string      `json:"title"`       // 审批标题
-	Abstract    string      `json:"abstract"`    // 审批摘要
-	Reason      string      `json:"reason"`      // 申请理由
-	Approver    *Approver   `json:"approver"`    // 当前审批人信息
-	Approvers   []*Approver `json:"approvers"`   // 所有审批人列表
-	CopyPersons []*Approver `json:"copyPersons"` // 抄送人列表
-	FinishAt    int64       `json:"finishAt"`    // 完成时间戳
-	FinishDay   int64       `json:"finishDay"`   // 完成日期
-	FinishMonth int64       `json:"finishMonth"` // 完成月份
-	FinishYeas  int64       `json:"finishYeas"`  // 完成年份
-	MakeCard    *MakeCard   `json:"makeCard"`    // 补卡申请详情
-	Leave       *Leave      `json:"leave"`       // 请假申请详情
-	GoOut       *GoOut      `json:"goOut"`       // 外出申请详情
-	UpdateAt    int64       `json:"updateAt"`    // 更新时间戳
-	CreateAt    int64       `json:"createAt"`    // 创建时间戳
+	Id          string      `json:"id"`
+	User        *Approver   `json:"user"`
+	No          string      `json:"no"`
+	Type        int         `json:"type"`
+	Status      int         `json:"status"`
+	Title       string      `json:"title"`
+	Abstract    string      `json:"abstract"`
+	Reason      string      `json:"reason"`
+	Approver    *Approver   `json:"approver"`
+	Approvers   []*Approver `json:"approvers"`
+	CopyPersons []*Approver `json:"copyPersons"`
+	FinishAt    int64       `json:"finishAt"`
+	FinishDay   int64       `json:"finishDay"`
+	FinishMonth int64       `json:"finishMonth"`
+	FinishYeas  int64       `json:"finishYeas"`
+	MakeCard    *MakeCard   `json:"makeCard"`
+	Leave       *Leave      `json:"leave"`
+	GoOut       *GoOut      `json:"goOut"`
+	UpdateAt    int64       `json:"updateAt"`
+	CreateAt    int64       `json:"createAt"`
 }
 
-// DisposeReq 处理审批请求结构体
 type DisposeReq struct {
-	Status     int    // 处理状态：2=通过 3=拒绝 4=撤销
-	Reason     string // 处理理由或备注
-	ApprovalId string // 审批ID
+	Status     int
+	Reason     string
+	ApprovalId string
 }
 
-// ApprovalListReq 获取审批列表请求结构体
 type ApprovalListReq struct {
-	UserId string `json:"userId,omitempty"` // 用户ID，用于查询特定用户的审批
-	Type   int    `json:"type,omitempty"`   // 审批类型，用于筛选
-	Page   int    `json:"page,omitempty"`   // 页码
-	Count  int    `json:"count,omitempty"`  // 每页数量
+	UserId string `json:"userId,omitempty"`
+	Type   int    `json:"type,omitempty"`
+	Page   int    `json:"page,omitempty"`
+	Count  int    `json:"count,omitempty"`
 }
 
-// ApprovalList 审批列表项结构体
 type ApprovalList struct {
-	Id              string `json:"id"`              // 审批ID
-	Type            int    `json:"type"`            // 审批类型：1=请假 2=外出 3=补卡
-	Status          int    `json:"status"`          // 审批状态：1=处理中 2=已通过 3=已拒绝 4=已撤销
-	Title           string `json:"title"`           // 审批标题
-	Abstract        string `json:"abstract"`        // 审批摘要
-	CreateId        string `json:"createId"`        // 创建人ID
-	ParticipatingId string `json:"participatingId"` // 参与人ID
+	Id              string `json:"id"`
+	Type            int    `json:"type"`
+	Status          int    `json:"status"`
+	Title           string `json:"title"`
+	Abstract        string `json:"abstract"`
+	CreateId        string `json:"createId"`
+	ParticipatingId string `json:"participatingId"`
 }
 
-// ApprovalListResp 审批列表响应结构体
 type ApprovalListResp struct {
-	Count int64           `json:"count"` // 总数量
-	List  []*ApprovalList `json:"data"`  // 审批列表数据
+	Count int64           `json:"count"`
+	List  []*ApprovalList `json:"data"`
+}
+
+type ChatReq struct {
+	Prompts    string `json:"prompts,omitempty"`
+	ChatType   int    `json:"chatType,omitempty"`
+	RelationId int    `json:"relationId,omitempty"`
+}
+
+type ChatResp struct {
+	ChatType int         `json:"chatType,omitempty"`
+	Data     interface{} `json:"data"`
 }

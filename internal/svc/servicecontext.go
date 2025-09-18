@@ -5,8 +5,12 @@ import (
 	"AIWorkHelper/internal/config"
 	"AIWorkHelper/internal/middleware"
 	"AIWorkHelper/internal/model"
+	"AIWorkHelper/pkg/langchain/callbackx"
 	"AIWorkHelper/pkg/mongoutil"
 	"context"
+	"gitee.com/dn-jinmin/tlog"
+	"github.com/tmc/langchaingo/callbacks"
+	"github.com/tmc/langchaingo/llms/openai"
 	"go.mongodb.org/mongo-driver/mongo"
 )
 
@@ -27,6 +31,9 @@ type ServiceContext struct {
 
 	// 中间件
 	Jwt *middleware.Jwt // JWT 认证中间件
+
+	LLMs      *openai.LLM
+	Callbacks callbacks.Handler
 }
 
 // NewServiceContext 创建服务上下文实例
@@ -39,6 +46,26 @@ func NewServiceContext(c config.Config) (*ServiceContext, error) {
 		Port:     c.Mongo.Port,
 		Database: c.Mongo.Database,
 	})
+	if err != nil {
+		return nil, err
+	}
+
+	logger := tlog.NewLogger()
+	callbacks := callbacks.CombiningHandler{
+		Callbacks: []callbacks.Handler{
+			callbackx.NewLogHandler(logger),
+			callbackx.NewTitTokenHandle(logger),
+		}}
+
+	opts := []openai.Option{
+		openai.WithBaseURL(c.Langchain.Url),
+		openai.WithToken(c.Langchain.ApiKey),
+		openai.WithCallback(callbacks),
+		openai.WithEmbeddingModel("text-embedding-ada-002"), // 设置默认嵌入模型为 text-embedding-ada-002
+		openai.WithModel("gpt-3.5-turbo"),                   // 设置默认模型为 gpt-3.5-turbo
+	}
+
+	llm, err := openai.New(opts...)
 	if err != nil {
 		return nil, err
 	}
@@ -56,6 +83,9 @@ func NewServiceContext(c config.Config) (*ServiceContext, error) {
 		ApprovalModel:       model.NewApprovalModel(mongoDb),       // 初始化审批模型
 		ChatLogModel:        model.NewChatLogModel(mongoDb),        // 初始化聊天模型
 		Jwt:                 middleware.NewJwt(c.Jwt.Secret),       // 初始化 JWT 中间件
+
+		LLMs:      llm,
+		Callbacks: callbacks,
 	}
 
 	// 初始化系统用户数据

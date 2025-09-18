@@ -5,28 +5,38 @@ import (
 	"AIWorkHelper/internal/domain"
 	"AIWorkHelper/internal/model"
 	"AIWorkHelper/internal/svc"
+	"AIWorkHelper/pkg/langchain"
+	"AIWorkHelper/pkg/langchain/router"
+	"AIWorkHelper/pkg/token"
 	"context"
 	"crypto/sha256"
 	"encoding/base64"
+	"encoding/json"
+	"fmt"
+	"github.com/tmc/langchaingo/chains"
 	"sort"
 	"time"
 )
 
 // Chat 聊天业务逻辑接口，定义私聊和群聊的处理方法
 type Chat interface {
-	PrivateChat(ctx context.Context, req *domain.Message) error                    // 处理私聊消息
-	GroupChat(ctx context.Context, req *domain.Message) (uids []string, err error) // 处理群聊消息
+	PrivateChat(ctx context.Context, req *domain.Message) error                         // 处理私聊消息
+	GroupChat(ctx context.Context, req *domain.Message) (uids []string, err error)      // 处理群聊消息
+	AIChat(ctx context.Context, req *domain.ChatReq) (resp *domain.ChatResp, err error) // 处理AI聊天请求
 }
 
 // chat 聊天业务逻辑实现结构体
 type chat struct {
-	svc *svc.ServiceContext // 服务上下文，包含数据库连接等依赖
+	svc    *svc.ServiceContext // 服务上下文，包含数据库连接等依赖
+	router *router.Router      // 智能路由器，用于选择合适的处理器
 }
 
 // NewChat 创建聊天业务逻辑实例
 func NewChat(svc *svc.ServiceContext) Chat {
+	handlers := []router.Handler{}
 	return &chat{
-		svc: svc,
+		svc:    svc,
+		router: router.NewRouter(svc.LLMs, handlers),
 	}
 }
 
@@ -95,4 +105,41 @@ func GenerateUniqueID(id1, id2 string) string {
 
 	// 返回哈希值的十六进制字符串表示
 	return base64.RawStdEncoding.EncodeToString(hash)[:22] // 可以选择更短的长度
+}
+
+// AIChat 处理 AI 聊天请求，根据请求类型选择不同的服务处理方法
+func (l *chat) AIChat(ctx context.Context, req *domain.ChatReq) (resp *domain.ChatResp, err error) {
+	fmt.Println(" ----------------------------- ", token.GetUId(ctx))
+
+	uid := token.GetUId(ctx)
+	ctx = context.WithValue(ctx, langchain.ChatId, uid)
+
+	if req.ChatType > 0 {
+		return l.basicService(ctx, req)
+	}
+	return l.aiService(ctx, req)
+}
+
+// basicService 处理基础聊天服务请求
+func (l *chat) aiService(ctx context.Context, req *domain.ChatReq) (resp *domain.ChatResp, err error) {
+	v, err := chains.Call(ctx, l.router, map[string]any{
+		langchain.Input: req.Prompts,
+	}, chains.WithCallback(l.svc.Callbacks))
+	if err != nil {
+		return nil, err
+	}
+
+	data := v[langchain.OutPut].(string)
+
+	// AI : {"chatType": "", data: ""}
+	var res domain.ChatResp
+	if err := json.Unmarshal([]byte(data), &res); err != nil {
+		return nil, err
+	}
+
+	return &res, nil
+}
+
+func (l *chat) basicService(ctx context.Context, req *domain.ChatReq) (resp *domain.ChatResp, err error) {
+	return nil, err
 }

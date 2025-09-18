@@ -8,24 +8,27 @@ import (
 func initHandler(svc *svc.ServiceContext) []Handler {
 	// new logics
 	var (
-		userLogic       = logic.NewUser(svc)
-		departmentLogic = logic.NewDepartment(svc)
 		todoLogic       = logic.NewTodo(svc)
 		approvalLogic   = logic.NewApproval(svc)
+		chatLogic       = logic.NewChat(svc)
+		userLogic       = logic.NewUser(svc)
+		departmentLogic = logic.NewDepartment(svc)
 	)
 
 	// new handlers
 	var (
+		approval   = NewApproval(svc, approvalLogic)
+		chat       = NewChat(svc, chatLogic)
 		user       = NewUser(svc, userLogic)
 		department = NewDepartment(svc, departmentLogic)
 		todo       = NewTodo(svc, todoLogic)
-		approval   = NewApproval(svc, approvalLogic)
 	)
 
 	return []Handler{
+		approval,
+		chat,
 		user,
 		department,
 		todo,
-		approval,
 	}
 }
