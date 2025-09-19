@@ -46,7 +46,8 @@ func NewChat(svc *svc.ServiceContext) Chat {
 	return &chat{
 		svc: svc,
 		router: router.NewRouter(svc.LLMs, handlers,
-			router.WithMemory(memory),
+			router.WithMemory(memory),          // 添加记忆组件支持
+			router.Withcallback(svc.Callbacks), // 添加回调处理器
 			router.WithEmptyHandler(chatinternal.NewDefaultHandler(svc)),
 		), // 添加内存组件支持
 	}
