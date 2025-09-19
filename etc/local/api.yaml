@@ -27,5 +27,5 @@ Tlog:
   Label: "aiworkhelper"          # 日志标签，用于标识日志来源，会在每条日志中添加 tlog_label 字段
 
 Langchain:
-  Url:  "https://api.aiproxy.io/v1"
-  ApiKey: "sk-6wWCfobHHEX9n2QuGA4yi0jouBQ46DkQpL9XPgaAbuEd71c3"
+  Url:  "https://dashscope.aliyuncs.com/compatible-mode/v1"
+  ApiKey: "sk-45e155e83f524602b19b7c67e45512d9"

@@ -25,3 +25,7 @@ Jwt:
 Tlog:
   Mode: 1                        # 日志模式：0=关闭 1=全部日志 2=Info及以上 3=Warn及以上 4=仅Error
   Label: "aiworkhelper"          # 日志标签，用于标识日志来源，会在每条日志中添加 tlog_label 字段
+
+Langchain:
+  Url: "https://dashscope.aliyuncs.com/compatible-mode/v1"
+  ApiKey: "sk-45e155e83f524602b19b7c67e45512d9"

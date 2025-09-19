@@ -61,8 +61,8 @@ func NewServiceContext(c config.Config) (*ServiceContext, error) {
 		openai.WithBaseURL(c.Langchain.Url),
 		openai.WithToken(c.Langchain.ApiKey),
 		openai.WithCallback(callbacks),
-		openai.WithEmbeddingModel("text-embedding-ada-002"), // 设置默认嵌入模型为 text-embedding-ada-002
-		openai.WithModel("gpt-3.5-turbo"),                   // 设置默认模型为 gpt-3.5-turbo
+		openai.WithEmbeddingModel("text-embedding-v3"), // 设置默认嵌入模型为通义千问的文本向量模型
+		openai.WithModel("qwen3-max-preview"),           // 设置默认模型为通义千问3-Max预览版
 	}
 
 	llm, err := openai.New(opts...)

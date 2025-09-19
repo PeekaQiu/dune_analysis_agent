@@ -3,6 +3,7 @@ package main
 import (
 	"AIWorkHelper/internal/handler/ws"
 	"flag"
+	"fmt"
 	"sync"
 
 	"AIWorkHelper/internal/config"
@@ -33,6 +34,10 @@ func main() {
 
 	var cfg config.Config
 	conf.MustLoad(*configFile, &cfg)
+
+	// 调试：打印Langchain配置信息
+	fmt.Printf("Langchain URL: %s\n", cfg.Langchain.Url)
+	fmt.Printf("Langchain ApiKey: %s\n", cfg.Langchain.ApiKey)
 
 	// 初始化唯一服务上下文
 	svcContext, err := svc.NewServiceContext(cfg)

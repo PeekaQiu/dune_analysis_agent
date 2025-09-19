@@ -3,6 +3,7 @@ package logic
 
 import (
 	"AIWorkHelper/internal/domain"
+	"AIWorkHelper/internal/logic/chatinternal"
 	"AIWorkHelper/internal/model"
 	"AIWorkHelper/internal/svc"
 	"AIWorkHelper/pkg/langchain"
@@ -35,8 +36,9 @@ type chat struct {
 func NewChat(svc *svc.ServiceContext) Chat {
 	handlers := []router.Handler{}
 	return &chat{
-		svc:    svc,
-		router: router.NewRouter(svc.LLMs, handlers),
+		svc: svc,
+		router: router.NewRouter(svc.LLMs, handlers,
+			router.WithEmptyHandler(chatinternal.NewDefaultHandler(svc))),
 	}
 }
 
