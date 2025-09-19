@@ -7,6 +7,7 @@ import (
 	"AIWorkHelper/internal/model"
 	"AIWorkHelper/internal/svc"
 	"AIWorkHelper/pkg/langchain"
+	"AIWorkHelper/pkg/langchain/memoryx"
 	"AIWorkHelper/pkg/langchain/router"
 	"AIWorkHelper/pkg/token"
 	"context"
@@ -14,7 +15,9 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"gitee.com/dn-jinmin/tlog"
 	"github.com/tmc/langchaingo/chains"
+	"github.com/tmc/langchaingo/schema"
 	"sort"
 	"time"
 )
@@ -35,10 +38,17 @@ type chat struct {
 // NewChat 创建聊天业务逻辑实例
 func NewChat(svc *svc.ServiceContext) Chat {
 	handlers := []router.Handler{}
+	// 创建多会话内存管理器，支持对话历史记忆
+	memory := memoryx.NewMemoryx(func() schema.Memory {
+		return memoryx.NewSummaryBuffer(svc.LLMs, 50, memoryx.WithCallback(svc.Callbacks),
+			memoryx.WithOutParser(memoryOutput))
+	})
 	return &chat{
 		svc: svc,
 		router: router.NewRouter(svc.LLMs, handlers,
-			router.WithEmptyHandler(chatinternal.NewDefaultHandler(svc))),
+			router.WithMemory(memory),
+			router.WithEmptyHandler(chatinternal.NewDefaultHandler(svc)),
+		), // 添加内存组件支持
 	}
 }
 
@@ -144,4 +154,21 @@ func (l *chat) aiService(ctx context.Context, req *domain.ChatReq) (resp *domain
 
 func (l *chat) basicService(ctx context.Context, req *domain.ChatReq) (resp *domain.ChatResp, err error) {
 	return nil, err
+}
+
+func memoryOutput(ctx context.Context, v string) string {
+	var res domain.ChatResp
+	if err := json.Unmarshal([]byte(v), &res); err != nil {
+		tlog.ErrorfCtx(ctx, "memoryOutput", "v %s, err %s", v, err.Error())
+		return v
+	}
+
+	tlog.InfoCtx(ctx, "memoryOutput", v)
+
+	switch res.Data.(type) {
+	case string:
+		return res.Data.(string)
+	default:
+		return v
+	}
 }

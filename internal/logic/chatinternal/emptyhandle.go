@@ -22,7 +22,7 @@ func NewDefaultHandler(svc *svc.ServiceContext) *DefaultHandler {
 
 	// 构建提示词模板
 	prompt := prompts.PromptTemplate{
-		Template:       template + "\n\n" + OUT_PROMPT_TEMPLATE,
+		Template:       BASE_PROMPAT_TEMPLATE + template + "\n\n" + OUT_PROMPT_TEMPLATE,
 		InputVariables: []string{langchain.Input},
 		TemplateFormat: prompts.TemplateFormatGoTemplate,
 		PartialVariables: map[string]any{
