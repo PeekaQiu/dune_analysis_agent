@@ -9,6 +9,11 @@ type IdResp struct {
 	Id string `json:"id,omitempty"` // json 标签表示 JSON 序列化字段名
 }
 
+// IdRespInfo API响应包装结构，包含状态码和ID数据
+type IdRespInfo struct {
+	Code int     `json:"code"` // 响应状态码
+	Data *IdResp `json:"data"` // ID响应数据
+}
 type User struct {
 	Id       string `json:"id,omitempty"`       // 用户ID
 	Password string `json:"password,omitempty"` // 密码

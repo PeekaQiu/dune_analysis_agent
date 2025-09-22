@@ -7,6 +7,7 @@ import "gitee.com/dn-jinmin/tlog"
 type Config struct {
 	Name string // 应用程序名称
 	Addr string // 服务监听地址
+	Host string // 服务访问地址，用于AI工具内部调用API
 
 	// MongoDB 数据库配置
 	Mongo struct {

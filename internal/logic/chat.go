@@ -37,7 +37,10 @@ type chat struct {
 
 // NewChat 创建聊天业务逻辑实例
 func NewChat(svc *svc.ServiceContext) Chat {
-	handlers := []router.Handler{}
+	// 初始化处理器列表，包含待办事项处理器
+	handlers := []router.Handler{
+		chatinternal.NewTodoHandle(svc), // 待办事项处理器
+	}
 	// 创建多会话内存管理器，支持对话历史记忆
 	memory := memoryx.NewMemoryx(func() schema.Memory {
 		return memoryx.NewSummaryBuffer(svc.LLMs, 50, memoryx.WithCallback(svc.Callbacks),
@@ -142,12 +145,25 @@ func (l *chat) aiService(ctx context.Context, req *domain.ChatReq) (resp *domain
 		return nil, err
 	}
 
-	data := v[langchain.OutPut].(string)
+	// 检查输出类型并处理非字符串输出
+	var data string
+	if _, ok := v[langchain.OutPut].(string); !ok {
+		// 如果输出不是字符串，直接返回原始数据
+		return &domain.ChatResp{
+			ChatType: domain.DefaultHandler,
+			Data:     v,
+		}, nil
+	}
+	data = v[langchain.OutPut].(string)
 
-	// AI : {"chatType": "", data: ""}
+	// 尝试解析AI输出为结构化响应格式: {"chatType": "", data: ""}
 	var res domain.ChatResp
 	if err := json.Unmarshal([]byte(data), &res); err != nil {
-		return nil, err
+		// 解析失败时返回默认处理器类型和原始数据
+		return &domain.ChatResp{
+			ChatType: domain.DefaultHandler,
+			Data:     data,
+		}, nil
 	}
 
 	return &res, nil
