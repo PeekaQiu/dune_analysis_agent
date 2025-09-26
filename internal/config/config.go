@@ -38,4 +38,10 @@ type Config struct {
 		Url    string
 		ApiKey string
 	}
+
+	// Upload 文件上传配置
+	Upload struct {
+		SavePath string // 文件保存路径
+		Host     string // 文件访问主机地址
+	}
 }

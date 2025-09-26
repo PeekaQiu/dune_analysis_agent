@@ -30,3 +30,8 @@ Tlog:
 Langchain:
   Url: "https://dashscope.aliyuncs.com/compatible-mode/v1"
   ApiKey: "sk-45e155e83f524602b19b7c67e45512d9"
+
+# 文件上传配置
+Upload:
+  SavePath: "upload/"    # 文件保存的相对路径
+  Host: "http://127.0.0.1:8000"  # 文件访问的主机地址

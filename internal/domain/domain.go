@@ -9,11 +9,11 @@ type IdResp struct {
 	Id string `json:"id,omitempty"` // json 标签表示 JSON 序列化字段名
 }
 
-// IdRespInfo API响应包装结构，包含状态码和ID数据
 type IdRespInfo struct {
-	Code int     `json:"code"` // 响应状态码
-	Data *IdResp `json:"data"` // ID响应数据
+	Code int     `json:"code"`
+	Data *IdResp `json:"data"`
 }
+
 type User struct {
 	Id       string `json:"id,omitempty"`       // 用户ID
 	Password string `json:"password,omitempty"` // 密码
@@ -271,4 +271,14 @@ type ChatReq struct {
 type ChatResp struct {
 	ChatType int         `json:"chatType,omitempty"`
 	Data     interface{} `json:"data"`
+}
+
+type FileResp struct {
+	Host     string `json:"host"`
+	File     string `json:"file"`
+	Filename string `json:"filename"`
+}
+
+type FileListResp struct {
+	List []*FileResp `json:"list"`
 }

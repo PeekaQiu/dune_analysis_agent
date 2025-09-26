@@ -27,12 +27,14 @@ type Chat interface {
 	PrivateChat(ctx context.Context, req *domain.Message) error                         // 处理私聊消息
 	GroupChat(ctx context.Context, req *domain.Message) (uids []string, err error)      // 处理群聊消息
 	AIChat(ctx context.Context, req *domain.ChatReq) (resp *domain.ChatResp, err error) // 处理AI聊天请求
+	File(ctx context.Context, req []*domain.FileResp) (err error)                       // 处理文件消息
 }
 
 // chat 聊天业务逻辑实现结构体
 type chat struct {
 	svc    *svc.ServiceContext // 服务上下文，包含数据库连接等依赖
 	router *router.Router      // 智能路由器，用于选择合适的处理器
+	memory schema.Memory       // 多会话内存管理器，支持对话历史记忆
 }
 
 // NewChat 创建聊天业务逻辑实例
@@ -47,7 +49,8 @@ func NewChat(svc *svc.ServiceContext) Chat {
 			memoryx.WithOutParser(memoryOutput))
 	})
 	return &chat{
-		svc: svc,
+		memory: memory,
+		svc:    svc,
 		router: router.NewRouter(svc.LLMs, handlers,
 			router.WithMemory(memory),          // 添加记忆组件支持
 			router.Withcallback(svc.Callbacks), // 添加回调处理器
@@ -188,4 +191,39 @@ func memoryOutput(ctx context.Context, v string) string {
 	default:
 		return v
 	}
+}
+
+// File 将上传的文件信息保存到记忆机制中，使AI能够记住用户上传的文件
+func (l *chat) File(ctx context.Context, files []*domain.FileResp) (err error) {
+	uid := token.GetUId(ctx) // 获取当前用户ID
+	ctx = context.WithValue(ctx, langchain.ChatId, uid) // 将用户ID添加到上下文中
+	fmt.Println("File --- ", uid)
+	data := make([]*domain.ChatFile, 0, len(files))
+	for _, file := range files {
+		data = append(data, &domain.ChatFile{ // 构建文件信息结构
+			Path: file.File,
+			Name: file.Filename,
+			Time: time.Now(),
+		})
+	}
+
+	b, err := json.Marshal(data) // 将文件信息序列化为JSON
+	if err != nil {
+		return err
+	}
+
+	err = l.memory.SaveContext(ctx, map[string]any{ // 将文件信息保存到记忆机制中
+		langchain.OutPut: string(b),
+	}, map[string]any{
+		langchain.OutPut: "uploaded files", // AI的回复内容
+	})
+
+	// 调试功能：打印当前记忆内容
+	memoryContent, err := l.memory.LoadMemoryVariables(ctx, map[string]any{})
+	if err != nil {
+		return err
+	}
+	fmt.Println(memoryContent)
+
+	return
 }
