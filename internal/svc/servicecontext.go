@@ -7,12 +7,16 @@ import (
 	"AIWorkHelper/internal/model"
 	"AIWorkHelper/pkg/langchain/callbackx"
 	"AIWorkHelper/pkg/mongoutil"
+	"AIWorkHelper/pkg/token"
 	"context"
+	"errors"
 	"gitee.com/dn-jinmin/tlog"
 	"github.com/tmc/langchaingo/callbacks"
 	"github.com/tmc/langchaingo/llms/openai"
 	"go.mongodb.org/mongo-driver/mongo"
 )
+
+var ErrAuth = errors.New("不具有权限")
 
 // ServiceContext 服务上下文，管理所有依赖组件
 type ServiceContext struct {
@@ -34,6 +38,8 @@ type ServiceContext struct {
 
 	LLMs      *openai.LLM
 	Callbacks callbacks.Handler
+
+	Auth func(ctx context.Context) error
 }
 
 // NewServiceContext 创建服务上下文实例
@@ -62,7 +68,7 @@ func NewServiceContext(c config.Config) (*ServiceContext, error) {
 		openai.WithToken(c.Langchain.ApiKey),
 		openai.WithCallback(callbacks),
 		openai.WithEmbeddingModel("text-embedding-v3"), // 设置默认嵌入模型为通义千问的文本向量模型
-		openai.WithModel("qwen3-max-preview"),           // 设置默认模型为通义千问3-Max预览版
+		openai.WithModel("qwen3-max-preview"),          // 设置默认模型为通义千问3-Max预览版
 	}
 
 	llm, err := openai.New(opts...)
@@ -70,6 +76,7 @@ func NewServiceContext(c config.Config) (*ServiceContext, error) {
 		return nil, err
 	}
 
+	userModel := model.NewUserModel(mongoDb)
 	// 构建服务上下文
 	svc := &ServiceContext{
 		Config:              c,
@@ -86,6 +93,23 @@ func NewServiceContext(c config.Config) (*ServiceContext, error) {
 
 		LLMs:      llm,
 		Callbacks: callbacks,
+		Auth: func(ctx context.Context) error {
+			uid := token.GetUId(ctx)
+			if uid == "" {
+				return ErrAuth
+			}
+
+			user, err := userModel.FindOne(ctx, uid)
+			if err != nil {
+				return err
+			}
+
+			if !user.IsAdmin {
+				return ErrAuth
+			}
+
+			return nil
+		},
 	}
 
 	// 初始化系统用户数据

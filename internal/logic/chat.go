@@ -42,6 +42,7 @@ func NewChat(svc *svc.ServiceContext) Chat {
 	// 初始化处理器列表，包含待办事项处理器
 	handlers := []router.Handler{
 		chatinternal.NewTodoHandle(svc), // 待办事项处理器
+		chatinternal.NewKnowledge(svc),  // 知识库处理器
 	}
 	// 创建多会话内存管理器，支持对话历史记忆
 	memory := memoryx.NewMemoryx(func() schema.Memory {
@@ -195,7 +196,7 @@ func memoryOutput(ctx context.Context, v string) string {
 
 // File 将上传的文件信息保存到记忆机制中，使AI能够记住用户上传的文件
 func (l *chat) File(ctx context.Context, files []*domain.FileResp) (err error) {
-	uid := token.GetUId(ctx) // 获取当前用户ID
+	uid := token.GetUId(ctx)                            // 获取当前用户ID
 	ctx = context.WithValue(ctx, langchain.ChatId, uid) // 将用户ID添加到上下文中
 	fmt.Println("File --- ", uid)
 	data := make([]*domain.ChatFile, 0, len(files))

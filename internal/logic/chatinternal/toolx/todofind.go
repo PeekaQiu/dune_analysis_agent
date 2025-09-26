@@ -17,9 +17,9 @@ import (
 
 // TodoFind 待办事项查询工具，实现AI代理的待办查找功能
 type TodoFind struct {
-	svc          *svc.ServiceContext        // 服务上下文
-	callback     callbacks.Handler          // 回调处理器，用于记录执行日志
-	outputparser outputparserx.Structured   // 结构化输出解析器，解析AI输出为查询条件
+	svc          *svc.ServiceContext      // 服务上下文
+	callback     callbacks.Handler        // 回调处理器，用于记录执行日志
+	outputparser outputparserx.Structured // 结构化输出解析器，解析AI输出为查询条件
 }
 
 // NewTodoFind 创建待办事项查询工具实例
@@ -85,10 +85,10 @@ func (t *TodoFind) Call(ctx context.Context, input string) (string, error) {
 	if data == nil {
 		data = make(map[string]any)
 	}
-	data["userId"] = token.GetUId(ctx)  // 设置当前用户ID
-	data["count"] = 10                  // 设置查询数量限制
-	conversionTime("startTime", data)   // 转换开始时间格式
-	conversionTime("endTime", data)     // 转换结束时间格式
+	data["userId"] = token.GetUId(ctx) // 设置当前用户ID
+	data["count"] = 10                 // 设置查询数量限制
+	conversionTime("startTime", data)  // 转换开始时间格式
+	conversionTime("endTime", data)    // 转换结束时间格式
 
 	// 调用API查询待办事项
 	res, err := curl.GetRequest(token.GetTokenStr(ctx), t.svc.Config.Host+"/v1/todo/list", data)

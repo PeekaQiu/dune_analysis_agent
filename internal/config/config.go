@@ -44,4 +44,8 @@ type Config struct {
 		SavePath string // 文件保存路径
 		Host     string // 文件访问主机地址
 	}
+
+	Redis struct {
+		Addr string
+	}
 }
