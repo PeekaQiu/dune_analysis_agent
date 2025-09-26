@@ -57,3 +57,4 @@ logs/
 # Application specific
 AIWorkHelper
 ___go_build_*
+upload/
