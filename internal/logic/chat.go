@@ -19,6 +19,7 @@ import (
 	"github.com/tmc/langchaingo/chains"
 	"github.com/tmc/langchaingo/schema"
 	"sort"
+	"strings"
 	"time"
 )
 
@@ -146,6 +147,19 @@ func (l *chat) aiService(ctx context.Context, req *domain.ChatReq) (resp *domain
 		langchain.Input: req.Prompts,
 	}, chains.WithCallback(l.svc.Callbacks))
 	if err != nil {
+		// 特殊处理：如果是agent输出解析错误，尝试从错误消息中提取有用信息
+		if strings.Contains(err.Error(), "unable to parse agent output") {
+			// 提取错误消息中的实际内容，通常在冒号后面
+			parts := strings.Split(err.Error(), ": ")
+			if len(parts) > 1 {
+				content := parts[len(parts)-1]
+				// 返回提取到的内容
+				return &domain.ChatResp{
+					ChatType: domain.DefaultHandler,
+					Data:     content,
+				}, nil
+			}
+		}
 		return nil, err
 	}
 

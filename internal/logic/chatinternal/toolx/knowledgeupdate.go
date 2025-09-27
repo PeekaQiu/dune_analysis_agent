@@ -7,9 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/tmc/langchaingo/callbacks"
-	"github.com/tmc/langchaingo/documentloaders"
 	"github.com/tmc/langchaingo/embeddings"
-	"github.com/tmc/langchaingo/textsplitter"
 	"github.com/tmc/langchaingo/vectorstores/redisvector"
 	"os"
 )
@@ -45,11 +43,10 @@ func (k *KnowledgeUpdate) Name() string {
 }
 
 func (k *KnowledgeUpdate) Description() string {
-	return `
-a knowledge base update interface.
+	return `a knowledge base update interface.
 use when you need to update knowledge base content.
-your output should be in the following json format.
-` + k.outPutParser.GetFormatInstructions()
+your output should be in the following json format:
+{"path": "file path", "name": "file name", "time": "update time"}`
 }
 
 func (k *KnowledgeUpdate) Call(ctx context.Context, input string) (string, error) {
@@ -66,27 +63,26 @@ func (k *KnowledgeUpdate) Call(ctx context.Context, input string) (string, error
 		if err := json.Unmarshal([]byte(input), &t); err != nil {
 			return "", err
 		}
-
-		return "", err
+		data = t
 	}
 
 	file := data.(map[string]any)
 
-	f, err := os.Open(fmt.Sprintf("%v", file["path"]))
-	if err != nil {
-		return "", err
-	}
-	finfo, err := f.Stat()
-	if err != nil {
-		return "", err
+	filePath := fmt.Sprintf("%v", file["path"])
+
+	// 检查文件是否存在
+	if _, err := os.Stat(filePath); os.IsNotExist(err) {
+		return "", fmt.Errorf("文件不存在: %s", filePath)
 	}
 
-	p := documentloaders.NewPDF(f, finfo.Size())
-	chunkedDocuments, err := p.LoadAndSplit(ctx, textsplitter.NewRecursiveCharacter(textsplitter.WithChunkSize(200),
-		textsplitter.WithChunkOverlap(1)))
+	// 使用新的PDF处理器
+	pdfProcessor := NewPDFProcessor()
+	chunkedDocuments, err := pdfProcessor.LoadAndSplitPDF(ctx, filePath, 500, 50)
 	if err != nil {
-		return "", err
+		return "", fmt.Errorf("PDF处理失败: %v", err)
 	}
+
+	fmt.Printf("成功处理PDF文件: %s，生成 %d 个文档块\n", filePath, len(chunkedDocuments))
 
 	if k.store == nil {
 		k.store, err = getKnowledgeStore(ctx, k.svc)
