@@ -60,25 +60,27 @@ var _ schema.OutputParser[any] = Structured{}
 
 // parse 将LLM输出解析为映射，如果输出不包含响应模式中指定的必填字段则返回错误
 func (p Structured) parse(text string) (map[string]any, error) {
-	// 移除文本开头的```json和结尾的```标记
+	var jsonString string
+
+	// 尝试提取markdown代码块中的JSON
 	withoutJSONStart := strings.Split(text, "```json")
-	if !(len(withoutJSONStart) > 1) {
-		return nil, ParseError{Text: text, Reason: "no ```json at start of output"}
+	if len(withoutJSONStart) > 1 {
+		// 找到了```json标记，提取JSON内容
+		withoutJSONEnd := strings.Split(withoutJSONStart[1], "```")
+		if len(withoutJSONEnd) < 1 {
+			return nil, ParseError{Text: text, Reason: "no ``` at end of output"}
+		}
+		jsonString = strings.TrimSpace(withoutJSONEnd[0])
+	} else {
+		// 没有找到markdown代码块，直接使用原始文本作为JSON字符串
+		jsonString = strings.TrimSpace(text)
 	}
-
-	withoutJSONEnd := strings.Split(withoutJSONStart[1], "```")
-	if len(withoutJSONEnd) < 1 {
-		return nil, ParseError{Text: text, Reason: "no ``` at end of output"}
-	}
-
-	// 提取JSON字符串
-	jsonString := withoutJSONEnd[0]
 
 	// 解析JSON为映射
 	var parsed map[string]any
 	err := json.Unmarshal([]byte(jsonString), &parsed)
 	if err != nil {
-		return nil, err
+		return nil, ParseError{Text: text, Reason: fmt.Sprintf("invalid JSON: %v", err)}
 	}
 
 	// 验证解析的映射包含响应模式中指定的所有必填字段

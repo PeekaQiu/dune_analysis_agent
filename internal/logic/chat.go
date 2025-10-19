@@ -15,12 +15,13 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
-	"gitee.com/dn-jinmin/tlog"
-	"github.com/tmc/langchaingo/chains"
-	"github.com/tmc/langchaingo/schema"
 	"sort"
 	"strings"
 	"time"
+
+	"gitee.com/dn-jinmin/tlog"
+	"github.com/tmc/langchaingo/chains"
+	"github.com/tmc/langchaingo/schema"
 )
 
 // Chat 聊天业务逻辑接口，定义私聊和群聊的处理方法
@@ -42,8 +43,9 @@ type chat struct {
 func NewChat(svc *svc.ServiceContext) Chat {
 	// 初始化处理器列表，包含待办事项处理器
 	handlers := []router.Handler{
-		chatinternal.NewTodoHandle(svc), // 待办事项处理器
-		chatinternal.NewKnowledge(svc),  // 知识库处理器
+		chatinternal.NewTodoHandle(svc),     // 待办事项处理器
+		chatinternal.NewKnowledge(svc),      // 知识库处理器
+		chatinternal.NewApprovalHandle(svc), // 审批处理器
 	}
 	// 创建多会话内存管理器，支持对话历史记忆
 	memory := memoryx.NewMemoryx(func() schema.Memory {
