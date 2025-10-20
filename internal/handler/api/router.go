@@ -8,11 +8,11 @@ import (
 func initHandler(svc *svc.ServiceContext) []Handler {
 	// new logics
 	var (
-		userLogic       = logic.NewUser(svc)
-		departmentLogic = logic.NewDepartment(svc)
 		todoLogic       = logic.NewTodo(svc)
 		approvalLogic   = logic.NewApproval(svc)
 		chatLogic       = logic.NewChat(svc)
+		userLogic       = logic.NewUser(svc)
+		departmentLogic = logic.NewDepartment(svc)
 	)
 
 	// new handlers

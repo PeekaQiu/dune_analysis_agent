@@ -265,7 +265,7 @@ type ApprovalListResp struct {
 type ChatReq struct {
 	Prompts    string `json:"prompts,omitempty"`
 	ChatType   int    `json:"chatType,omitempty"`
-	RelationId int    `json:"relationId,omitempty"`
+	RelationId string `json:"relationId,omitempty"`
 	StartTime  int64  `json:"startTime,omitempty"`
 	EndTime    int64  `json:"endTime,omitempty"`
 }
