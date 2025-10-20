@@ -46,6 +46,7 @@ func NewChat(svc *svc.ServiceContext) Chat {
 		chatinternal.NewTodoHandle(svc),     // 待办事项处理器
 		chatinternal.NewKnowledge(svc),      // 知识库处理器
 		chatinternal.NewApprovalHandle(svc), // 审批处理器
+		chatinternal.NewChatLogHandle(svc),  // 聊天处理器
 	}
 	// 创建多会话内存管理器，支持对话历史记忆
 	memory := memoryx.NewMemoryx(func() schema.Memory {
@@ -147,6 +148,9 @@ func (l *chat) AIChat(ctx context.Context, req *domain.ChatReq) (resp *domain.Ch
 func (l *chat) aiService(ctx context.Context, req *domain.ChatReq) (resp *domain.ChatResp, err error) {
 	v, err := chains.Call(ctx, l.router, map[string]any{
 		langchain.Input: req.Prompts,
+		"relationId":    req.RelationId,
+		"startTime":     req.StartTime,
+		"endTime":       req.EndTime,
 	}, chains.WithCallback(l.svc.Callbacks))
 	if err != nil {
 		// 特殊处理：如果是agent输出解析错误，尝试从错误消息中提取有用信息

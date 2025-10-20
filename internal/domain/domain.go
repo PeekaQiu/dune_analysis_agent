@@ -266,6 +266,8 @@ type ChatReq struct {
 	Prompts    string `json:"prompts,omitempty"`
 	ChatType   int    `json:"chatType,omitempty"`
 	RelationId int    `json:"relationId,omitempty"`
+	StartTime  int64  `json:"startTime,omitempty"`
+	EndTime    int64  `json:"endTime,omitempty"`
 }
 
 type ChatResp struct {
@@ -274,11 +276,11 @@ type ChatResp struct {
 }
 
 type FileResp struct {
-	Host     string `json:"host"`
-	File     string `json:"file"`
-	Filename string `json:"filename"`
+	Host     string `json:"host"`     // 文件访问主机地址
+	File     string `json:"file"`     // 文件相对路径
+	Filename string `json:"filename"` // 文件名称
 }
 
 type FileListResp struct {
-	List []*FileResp `json:"list"`
+	List []*FileResp `json:"list"` // 文件列表
 }

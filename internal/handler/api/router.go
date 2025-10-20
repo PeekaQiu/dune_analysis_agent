@@ -17,20 +17,20 @@ func initHandler(svc *svc.ServiceContext) []Handler {
 
 	// new handlers
 	var (
+		approval   = NewApproval(svc, approvalLogic)
+		chat       = NewChat(svc, chatLogic)
+		upload     = NewUpload(svc, chatLogic)
 		user       = NewUser(svc, userLogic)
 		department = NewDepartment(svc, departmentLogic)
 		todo       = NewTodo(svc, todoLogic)
-		approval   = NewApproval(svc, approvalLogic)
-		chat       = NewChat(svc, chatLogic)
-		upload     = NewUpload(svc, chatLogic) // 文件上传处理器，使用聊天逻辑将文件信息写入记忆机制
 	)
 
 	return []Handler{
+		approval,
+		chat,
+		upload,
 		user,
 		department,
 		todo,
-		approval,
-		chat,
-		upload, // 注册文件上传处理器
 	}
 }

@@ -8,6 +8,7 @@ import (
 	"go.mongodb.org/mongo-driver/bson"
 	"go.mongodb.org/mongo-driver/bson/primitive"
 	"go.mongodb.org/mongo-driver/mongo"
+	"go.mongodb.org/mongo-driver/mongo/options"
 )
 
 type ChatLogModel interface {
@@ -15,6 +16,7 @@ type ChatLogModel interface {
 	FindOne(ctx context.Context, id string) (*ChatLog, error)
 	Update(ctx context.Context, data *ChatLog) error
 	Delete(ctx context.Context, id string) error
+	ListBySendTime(ctx context.Context, cid string, sendStartTime, sendEndTime int64) ([]*ChatLog, error)
 }
 
 type defaultChatLogModel struct {
@@ -70,4 +72,35 @@ func (m *defaultChatLogModel) Delete(ctx context.Context, id string) error {
 	}
 	_, err = m.col.DeleteOne(ctx, bson.M{"_id": oid})
 	return err
+}
+
+func (m *defaultChatLogModel) ListBySendTime(ctx context.Context, cid string, sendStartTime, sendEndTime int64) ([]*ChatLog, error) {
+	var data []*ChatLog
+
+	opt := &options.FindOptions{
+		Sort: bson.M{
+			"sendTime": 1,
+		},
+	}
+
+	// 定义查询字段，根据会话id进行查询
+	filter := bson.M{
+		"conversationId": cid,
+	}
+
+	if sendStartTime > 0 {
+		filter["sendTime"] = bson.M{
+			"$gte": sendStartTime,
+		}
+	}
+
+	if sendEndTime > 0 {
+		filter["sendTime"] = bson.M{
+			"$lte": sendEndTime,
+		}
+	}
+
+	err := entityList(ctx, m.col, filter, &data, opt)
+
+	return data, err
 }
