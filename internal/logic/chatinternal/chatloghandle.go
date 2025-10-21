@@ -51,38 +51,69 @@ func (c *ChatLogHandle) Chains() chains.Chain {
 
 func (c *ChatLogHandle) transform(ctx context.Context, inputs map[string]any,
 	opts ...chains.ChainCallOption) (map[string]any, error) {
+	// 从context中提取relationId参数
 	var cid string
-	if id, ok := inputs["relationId"].(string); !ok {
+	if id := ctx.Value("relationId"); id != nil {
+		cid, _ = id.(string)
+	}
+	if cid == "" {
 		return nil, errors.New("请确定需要总结的会话对象")
-	} else {
-		cid = id
 	}
 
-	startTime, endTime := setTimeRange(inputs)
+	// 从context中提取时间范围参数
+	var startTime, endTime int64
+	if st := ctx.Value("startTime"); st != nil {
+		if v, ok := st.(int64); ok {
+			startTime = v
+		}
+	}
+	if et := ctx.Value("endTime"); et != nil {
+		if v, ok := et.(int64); ok {
+			endTime = v
+		}
+	}
 
+	// 如果没有指定时间范围,使用默认值(最近24小时)
+	if startTime == 0 && endTime == 0 {
+		currentTime := time.Now().Unix()
+		startTime = currentTime - 24*3600
+		endTime = currentTime
+	}
+
+	// 清理inputs,删除所有非字符串类型的键,避免memory组件处理时出错
+	for s, a := range inputs {
+		if _, ok := a.(string); !ok {
+			delete(inputs, s)
+		}
+	}
+
+	// 查询聊天记录
 	msgs, err := c.chatLog(ctx, cid, startTime, endTime)
 	if err != nil {
 		return nil, err
 	}
 
-	// 总结
+	// 使用LLM进行总结 - 注意这里创建了一个新的map,只包含input键
 	res, err := chains.Call(ctx, c.chains, map[string]any{
 		"input": msgs,
-	})
+	}, opts...)
 	if err != nil {
 		return nil, err
 	}
 
+	// 从LLM响应中提取文本
 	text, ok := res[langchain.OutPut].(string)
 	if !ok {
 		return nil, chains.ErrInvalidOutputValues
 	}
 
+	// 解析JSON结果
 	var data []*Task
 	if err := json.Unmarshal([]byte(text), &data); err != nil {
 		return nil, err
 	}
 
+	// 构建最终响应
 	b, err := json.Marshal(domain.ChatResp{
 		ChatType: domain.ChatLog,
 		Data:     data,
@@ -91,6 +122,7 @@ func (c *ChatLogHandle) transform(ctx context.Context, inputs map[string]any,
 		return nil, err
 	}
 
+	// 返回标准格式的输出
 	return map[string]any{
 		langchain.OutPut: string(b),
 	}, nil
@@ -110,7 +142,7 @@ func (c *ChatLogHandle) chatLog(ctx context.Context, cid string, startTime, endT
 		record = make(map[string]*model.User)
 	)
 
-	for i, _ := range list {
+	for i := range list {
 		var u *model.User
 		if v, ok := record[list[i].SendId]; ok {
 			u = v
@@ -128,25 +160,4 @@ func (c *ChatLogHandle) chatLog(ctx context.Context, cid string, startTime, endT
 	}
 
 	return res.String(), nil
-}
-
-func setTimeRange(input map[string]any) (int64, int64) {
-	var startTime, endTime int64
-
-	cuurentTime := time.Now().Unix()
-	if start, ok := input["startTime"].(int); ok && start > 0 {
-		startTime = int64(start)
-	} else {
-		// 获取前一天的消息
-		startTime = cuurentTime - 24*3600
-	}
-
-	if end, ok := input["endTime"].(int); ok && end > 0 {
-		endTime = int64(end)
-	} else {
-		// 获取前一天的消息
-		endTime = cuurentTime
-	}
-
-	return startTime, endTime
 }

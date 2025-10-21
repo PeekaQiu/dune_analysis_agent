@@ -146,11 +146,13 @@ func (l *chat) AIChat(ctx context.Context, req *domain.ChatReq) (resp *domain.Ch
 
 // basicService 处理基础聊天服务请求
 func (l *chat) aiService(ctx context.Context, req *domain.ChatReq) (resp *domain.ChatResp, err error) {
+	// 将chatlog相关参数通过context传递,避免影响memory的保存逻辑
+	ctx = context.WithValue(ctx, "relationId", req.RelationId)
+	ctx = context.WithValue(ctx, "startTime", req.StartTime)
+	ctx = context.WithValue(ctx, "endTime", req.EndTime)
+
 	v, err := chains.Call(ctx, l.router, map[string]any{
 		langchain.Input: req.Prompts,
-		"relationId":    req.RelationId,
-		"startTime":     req.StartTime,
-		"endTime":       req.EndTime,
 	}, chains.WithCallback(l.svc.Callbacks))
 	if err != nil {
 		// 特殊处理：如果是agent输出解析错误，尝试从错误消息中提取有用信息
