@@ -263,11 +263,11 @@ type ApprovalListResp struct {
 }
 
 type ChatReq struct {
-	Prompts    string `json:"prompts,omitempty"`
-	ChatType   int    `json:"chatType,omitempty"`
-	RelationId string `json:"relationId,omitempty"`
-	StartTime  int64  `json:"startTime,omitempty"`
-	EndTime    int64  `json:"endTime,omitempty"`
+	Prompts    string `json:"prompts,omitempty"`    // 用户输入的提示词/问题
+	ChatType   int    `json:"chatType,omitempty"`   // 聊天类型：0=默认对话, 1=todo查询, 2=todo添加, 3=审批查询, 4=聊天日志总结
+	RelationId string `json:"relationId,omitempty"` // 关联ID，用于群消息总结时指定会话ID（"all"表示群聊）
+	StartTime  int64  `json:"startTime,omitempty"`  // 开始时间（Unix时间戳，秒），用于指定消息总结的时间范围
+	EndTime    int64  `json:"endTime,omitempty"`    // 结束时间（Unix时间戳，秒），用于指定消息总结的时间范围
 }
 
 type ChatResp struct {

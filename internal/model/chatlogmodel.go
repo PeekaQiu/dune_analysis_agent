@@ -74,32 +74,37 @@ func (m *defaultChatLogModel) Delete(ctx context.Context, id string) error {
 	return err
 }
 
+// ListBySendTime 根据会话ID和时间范围查询聊天记录
 func (m *defaultChatLogModel) ListBySendTime(ctx context.Context, cid string, sendStartTime, sendEndTime int64) ([]*ChatLog, error) {
 	var data []*ChatLog
 
+	// 设置查询选项：按发送时间升序排列
 	opt := &options.FindOptions{
 		Sort: bson.M{
 			"sendTime": 1,
 		},
 	}
 
-	// 定义查询字段，根据会话id进行查询
+	// 构建查询条件：根据会话ID查询
 	filter := bson.M{
 		"conversationId": cid,
 	}
 
+	// 如果指定了开始时间，添加大于等于条件
 	if sendStartTime > 0 {
 		filter["sendTime"] = bson.M{
 			"$gte": sendStartTime,
 		}
 	}
 
+	// 如果指定了结束时间，添加小于等于条件
 	if sendEndTime > 0 {
 		filter["sendTime"] = bson.M{
 			"$lte": sendEndTime,
 		}
 	}
 
+	// 执行查询并返回结果
 	err := entityList(ctx, m.col, filter, &data, opt)
 
 	return data, err

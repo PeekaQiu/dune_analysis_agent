@@ -14,6 +14,7 @@ Answer the following questions as best you can. You have access to the following
 - Your response should have the following structure: {"chatType": {{.chatType}}, "data": {{.data}} }
 - "chatType" this is a fixed output`
 
+	// _defaultChatLogPrompts AI群消息总结的提示词模板，用于指导LLM进行聊天记录分析和总结
 	_defaultChatLogPrompts = `Please summarize based on the following chat conversations
 - Role: You are an office assistant who helps employees summarize communication matters at work. Matters mainly include things such as "tasks to be done, leave for leave"
 - work
