@@ -18,7 +18,7 @@ type User struct {
 	Id       string `json:"id,omitempty"`       // 用户ID
 	Password string `json:"password,omitempty"` // 密码
 	Name     string `json:"name,omitempty"`     // 用户名
-	Status   int    `json:"status,omitempty"`   // 状态：0=禁用 1=启用
+	Status   int    `json:"status"`             // 状态：0=禁用 1=启用（移除omitempty以确保0值也会被序列化）
 }
 
 type LoginReq struct {

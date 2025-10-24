@@ -106,20 +106,60 @@ func (l *user) Create(ctx context.Context, req *domain.User) (err error) {
 	}
 
 	// 创建用户记录
+	// 如果前端传递了status，使用传递的值；否则默认为1（启用）
+	status := 1
+	if req.Status != 0 {
+		status = req.Status
+	}
+
 	return l.svcCtx.UserModel.Insert(ctx, &model.User{
 		Name:     req.Name,            // 用户名
 		Password: string(encryptPass), // 加密后的密码
+		Status:   status,              // 用户状态：0=禁用，1=启用
 	})
 }
 
-// 更新用户信息
+// Edit 更新用户信息
+// 支持更新用户名、密码（可选）、状态等信息
 func (l *user) Edit(ctx context.Context, req *domain.User) (err error) {
-	return
+	// 根据ID查找用户是否存在
+	existingUser, err := l.svcCtx.UserModel.FindOne(ctx, req.Id)
+	if err != nil {
+		return xerr.WithMessagef(err, "Edit|FindOne err with id: %s", req.Id)
+	}
+
+	// 如果用户名有变化，检查新用户名是否已被其他用户使用
+	if req.Name != "" && req.Name != existingUser.Name {
+		u, err := l.svcCtx.UserModel.FindByName(ctx, req.Name)
+		if err != nil && !strings.Contains(err.Error(), model.ErrNotUser.Error()) {
+			return xerr.WithMessagef(err, "Edit|FindByName err with name: %s", req.Name)
+		}
+		if u != nil && u.ID.Hex() != req.Id {
+			return errors.New("用户名已被占用")
+		}
+		existingUser.Name = req.Name
+	}
+
+	// 如果提供了新密码，则更新密码
+	if req.Password != "" {
+		encryptPass, err := encrypt.GenPasswordHash([]byte(req.Password))
+		if err != nil {
+			return xerr.WithMessagef(err, "Edit|GenPasswordHash err")
+		}
+		existingUser.Password = string(encryptPass)
+	}
+
+	// 更新状态
+	existingUser.Status = req.Status
+	existingUser.UpdateAt = time.Now().Unix()
+
+	// 保存到数据库
+	return l.svcCtx.UserModel.Update(ctx, existingUser)
 }
 
-// 删除指定用户
+// Delete 删除指定用户
 func (l *user) Delete(ctx context.Context, req *domain.IdPathReq) (err error) {
-	return
+	return l.svcCtx.UserModel.Delete(ctx, req.Id)
 }
 
 // 分页查询用户
