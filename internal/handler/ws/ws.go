@@ -19,14 +19,14 @@ import (
 
 // Ws WebSocket服务结构体，管理所有WebSocket连接和聊天功能
 type Ws struct {
-	websocket.Upgrader                   // WebSocket升级器，用于HTTP到WebSocket的协议升级
+	websocket.Upgrader                     // WebSocket升级器，用于HTTP到WebSocket的协议升级
 	svc                *svc.ServiceContext // 服务上下文，包含数据库连接等依赖
 
 	uidToConn map[string]*websocket.Conn // 用户ID到WebSocket连接的映射
 	ConnToUid map[*websocket.Conn]string // WebSocket连接到用户ID的映射
 
-	sync.RWMutex                // 读写锁，保护连接映射的并发安全
-	tokenParser *token.Parse    // JWT Token解析器，用于用户身份验证
+	sync.RWMutex              // 读写锁，保护连接映射的并发安全
+	tokenParser  *token.Parse // JWT Token解析器，用于用户身份验证
 
 	chat logic.Chat // 聊天业务逻辑处理器
 }
@@ -46,8 +46,8 @@ func NewWs(svc *svc.ServiceContext) *Ws {
 				return true // 允许所有来源的WebSocket连接（生产环境应该限制）
 			},
 		},
-		svc:         svc,                              // 注入服务上下文
-		chat:        logic.NewChat(svc),               // 初始化聊天业务逻辑
+		svc:         svc,                                        // 注入服务上下文
+		chat:        logic.NewChat(svc),                         // 初始化聊天业务逻辑
 		tokenParser: token.NewTokenParse(svc.Config.Jwt.Secret), // 初始化JWT解析器
 
 		uidToConn: make(map[string]*websocket.Conn), // 初始化用户ID到连接的映射
@@ -106,8 +106,8 @@ func (s *Ws) addConn(conn *websocket.Conn, uid string) {
 	}
 
 	// 建立双向映射关系
-	s.uidToConn[uid] = conn  // 用户ID -> 连接
-	s.ConnToUid[conn] = uid  // 连接 -> 用户ID
+	s.uidToConn[uid] = conn // 用户ID -> 连接
+	s.ConnToUid[conn] = uid // 连接 -> 用户ID
 }
 
 // closeConn 关闭WebSocket连接并清理相关资源
@@ -174,10 +174,17 @@ func (s *Ws) sendByUids(ctx context.Context, msg interface{}, uids ...string) er
 	return nil
 }
 
-// auth 用户身份验证，从HTTP请求头中解析JWT Token
+// auth 用户身份验证，从HTTP请求头或URL参数中解析JWT Token
 func (s *Ws) auth(r *http.Request) (uid string, tokenStr string, err error) {
-	// 从请求头中获取WebSocket认证Token
+	// 优先从请求头中获取WebSocket认证Token（保持原有功能）
 	tok := r.Header.Get("websocket")
+
+	// 如果请求头中没有token，尝试从URL参数中获取（新增兼容）
+	if tok == "" {
+		tok = r.URL.Query().Get("token")
+	}
+
+	// 如果两种方式都没有获取到token，返回错误
 	if tok == "" {
 		return "", "", errors.New("没有登入，不存在访问权限")
 	}

@@ -36,10 +36,10 @@ type LoginResp struct {
 }
 
 type UserListReq struct {
-	Ids   []string `json:"ids,omitempty"`   // 用户ID列表
-	Name  string   `json:"name,omitempty"`  // 用户名模糊搜索
-	Page  int      `json:"page,omitempty"`  // 页码
-	Count int      `json:"count,omitempty"` // 每页数量
+	Ids   []string `json:"ids,omitempty" form:"ids"`     // 用户ID列表
+	Name  string   `json:"name,omitempty" form:"name"`   // 用户名模糊搜索
+	Page  int      `json:"page,omitempty" form:"page"`   // 页码
+	Count int      `json:"count,omitempty" form:"count"` // 每页数量
 }
 
 type UserListResp struct {

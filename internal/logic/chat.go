@@ -72,8 +72,9 @@ func (l *chat) PrivateChat(ctx context.Context, req *domain.Message) error {
 
 // GroupChat 处理群聊消息，将消息保存到数据库
 func (l *chat) GroupChat(ctx context.Context, req *domain.Message) (uids []string, err error) {
-	// 群聊的会话ID固定为"all"
-	req.ConversationId = "all"
+	// 保留前端传递的群聊conversationId，不再强制改为"all"
+	// 这样每个群聊都有独立的conversationId，可以单独查询和总结
+	// 注意：如果前端没有传conversationId，保持为空（会在chatlog中处理）
 
 	// 保存群聊消息到数据库
 	if err := l.chatlog(ctx, req); err != nil {

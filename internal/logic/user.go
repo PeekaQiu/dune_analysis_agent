@@ -9,7 +9,7 @@ import (
 
 	"context"
 	"errors"
-		"strings"
+	"strings"
 	"time"
 
 	"AIWorkHelper/internal/domain"
@@ -59,9 +59,6 @@ func (l *user) Login(ctx context.Context, req *domain.LoginReq) (resp *domain.Lo
 	if !encrypt.ValidatePasswordHash(req.Password, user.Password) {
 		return nil, errors.New("密码错误")
 	}
-
-
-
 
 	// 生成 JWT Token
 	now := time.Now().Unix()
@@ -127,7 +124,28 @@ func (l *user) Delete(ctx context.Context, req *domain.IdPathReq) (err error) {
 
 // 分页查询用户
 func (l *user) List(ctx context.Context, req *domain.UserListReq) (resp *domain.UserListResp, err error) {
-	return
+	// 调用 Model 层查询用户列表
+	users, count, err := l.svcCtx.UserModel.List(ctx, req)
+	if err != nil {
+		return nil, xerr.WithMessagef(err, "UserModel.List failed with req: %+v", req)
+	}
+
+	// 将 Model 层的 User 转换为 Domain 层的 User
+	userList := make([]*domain.User, 0, len(users))
+	for _, u := range users {
+		userList = append(userList, &domain.User{
+			Id:     u.ID.Hex(),
+			Name:   u.Name,
+			Status: u.Status,
+			// 注意: 不返回密码字段,保证安全性
+		})
+	}
+
+	// 返回用户列表响应
+	return &domain.UserListResp{
+		Count: count,
+		List:  userList,
+	}, nil
 }
 
 // 更新用户密码
