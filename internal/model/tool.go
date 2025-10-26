@@ -26,7 +26,7 @@ func Pagination(page, count int) (setLimit, setSkip *int64) {
 	setSkip = new(int64)
 
 	if page <= 0 {
-		page = 0
+		page = 1 // 页码从1开始
 	}
 
 	if count <= 0 {
@@ -34,7 +34,7 @@ func Pagination(page, count int) (setLimit, setSkip *int64) {
 	}
 
 	*setLimit = int64(count)
-	*setSkip = int64(count * page)
+	*setSkip = int64(count * (page - 1)) // 修复: page=1时skip=0, page=2时skip=count
 
 	return setLimit, setSkip
 }

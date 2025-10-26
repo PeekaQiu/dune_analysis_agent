@@ -32,6 +32,8 @@ func (h *Department) InitRegister(engine *gin.Engine) {
 	g.PUT("", h.Edit)                                 // 更新部门
 	g.DELETE("/:id", h.Delete)                        // 删除部门
 	g.POST("/user", h.SetDepartmentUsers)             // 设置部门用户
+	g.POST("/user/add", h.AddDepartmentUser)          // 添加部门员工
+	g.DELETE("/user/remove", h.RemoveDepartmentUser)  // 删除部门员工
 	g.GET("/user/:id", h.DepartmentUserInfo)          // 获取用户部门信息
 }
 
@@ -118,6 +120,38 @@ func (h *Department) SetDepartmentUsers(ctx *gin.Context) {
 	}
 
 	err := h.department.SetDepartmentUsers(ctx.Request.Context(), &req) // 调用业务逻辑设置部门用户
+	if err != nil {
+		httpx.FailWithErr(ctx, err)
+	} else {
+		httpx.Ok(ctx) // 返回成功响应
+	}
+}
+
+// AddDepartmentUser 添加部门员工处理器
+func (h *Department) AddDepartmentUser(ctx *gin.Context) {
+	var req domain.AddDepartmentUser
+	if err := httpx.BindAndValidate(ctx, &req); err != nil { // 绑定并验证请求参数
+		httpx.FailWithErr(ctx, err)
+		return
+	}
+
+	err := h.department.AddDepartmentUser(ctx.Request.Context(), &req) // 调用业务逻辑添加部门员工
+	if err != nil {
+		httpx.FailWithErr(ctx, err)
+	} else {
+		httpx.Ok(ctx) // 返回成功响应
+	}
+}
+
+// RemoveDepartmentUser 删除部门员工处理器
+func (h *Department) RemoveDepartmentUser(ctx *gin.Context) {
+	var req domain.RemoveDepartmentUser
+	if err := httpx.BindAndValidate(ctx, &req); err != nil { // 绑定并验证请求参数
+		httpx.FailWithErr(ctx, err)
+		return
+	}
+
+	err := h.department.RemoveDepartmentUser(ctx.Request.Context(), &req) // 调用业务逻辑删除部门员工
 	if err != nil {
 		httpx.FailWithErr(ctx, err)
 	} else {

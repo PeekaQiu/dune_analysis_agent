@@ -45,6 +45,18 @@ type (
         UserIds []string `json:"userIds"` // 用户ID列表
     }
 
+    // AddDepartmentUser 添加部门员工请求
+    AddDepartmentUser {
+        DepId  string `json:"depId"`  // 部门ID
+        UserId string `json:"userId"` // 要添加的用户ID
+    }
+
+    // RemoveDepartmentUser 删除部门员工请求
+    RemoveDepartmentUser {
+        DepId  string `json:"depId"`  // 部门ID
+        UserId string `json:"userId"` // 要删除的用户ID
+    }
+
     // DepartmentSoaResp 部门SOA响应结构体
     DepartmentSoaResp {
         Id       string             `json:"id, omitempty"`    // 部门ID
@@ -101,6 +113,20 @@ service department {
         logic: Department.SetDepartmentUsers // 业务逻辑方法
     )
     post /user (SetDepartmentUser) // 设置部门用户关联
+
+    @server(
+        handler: AddDepartmentUser         // 处理器方法名
+        logic: Department.AddDepartmentUser // 业务逻辑方法
+        doc: 添加部门员工（不能添加负责人）
+    )
+    post /user/add (AddDepartmentUser) // 添加部门员工
+
+    @server(
+        handler: RemoveDepartmentUser         // 处理器方法名
+        logic: Department.RemoveDepartmentUser // 业务逻辑方法
+        doc: 删除部门员工（不能删除负责人）
+    )
+    delete /user/remove (RemoveDepartmentUser) // 删除部门员工
 
     @server(
         handler: DepartmentUserInfo        // 处理器方法名

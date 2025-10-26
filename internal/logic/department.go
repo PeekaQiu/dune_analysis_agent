@@ -19,6 +19,8 @@ type Department interface {
 	Edit(ctx context.Context, req *domain.Department) (err error)
 	Delete(ctx context.Context, req *domain.IdPathReq) (err error)
 	SetDepartmentUsers(ctx context.Context, req *domain.SetDepartmentUser) (err error)
+	AddDepartmentUser(ctx context.Context, req *domain.AddDepartmentUser) (err error)
+	RemoveDepartmentUser(ctx context.Context, req *domain.RemoveDepartmentUser) (err error)
 	DepartmentUserInfo(ctx context.Context, req *domain.IdPathReq) (resp *domain.Department, err error)
 }
 
@@ -39,16 +41,61 @@ func (l *department) Soa(ctx context.Context) (resp *domain.DepartmentSoaResp, e
 		return nil, err
 	}
 
+	// 收集所有负责人ID
+	leaderIds := make([]string, 0, len(deps))
+	for _, dep := range deps {
+		if len(dep.LeaderId) > 0 {
+			leaderIds = append(leaderIds, dep.LeaderId)
+		}
+	}
+
+	// 批量查询所有负责人信息
+	leaderMap := make(map[string]string)
+	if len(leaderIds) > 0 {
+		users, _, err := l.svcCtx.UserModel.List(ctx, &domain.UserListReq{Ids: leaderIds})
+		if err == nil {
+			for _, user := range users {
+				leaderMap[user.ID.Hex()] = user.Name
+			}
+		}
+	}
+
+	// 查询所有部门的成员数量和用户列表
+	depUserCountMap := make(map[string]int64)
+	depUsersMap := make(map[string][]*domain.DepartmentUser) // 部门ID -> 用户列表映射
+	allDepUsers, err := l.svcCtx.DepartmentUserModel.List(ctx, &domain.DepartmentListReq{})
+	if err == nil {
+		for _, depUser := range allDepUsers {
+			depUserCountMap[depUser.DepId]++
+			depUsersMap[depUser.DepId] = append(depUsersMap[depUser.DepId], &domain.DepartmentUser{
+				UserId:   depUser.UserId,
+				UserName: "", // 暂时为空,后面填充
+			})
+		}
+	}
+
 	groupDep := make(map[string][]*domain.Department, len(deps)) // 按父路径分组的部门映射
 	rootDep := make([]*domain.Department, 0)                     // 根部门列表
 
 	for i, _ := range deps {
+		depDomain := deps[i].ToDepartment()
+		// 填充负责人名称
+		if name, ok := leaderMap[depDomain.LeaderId]; ok {
+			depDomain.Leader = name
+		}
+		// 填充部门成员数量
+		depDomain.Count = depUserCountMap[depDomain.Id]
+		// 填充部门用户列表
+		if users, ok := depUsersMap[depDomain.Id]; ok {
+			depDomain.Users = users
+		}
+
 		if len(deps[i].ParentPath) == 0 { // 根部门（没有父路径）
-			rootDep = append(rootDep, deps[i].ToDepartment())
+			rootDep = append(rootDep, depDomain)
 			continue
 		}
 		// 按父路径分组子部门
-		groupDep[deps[i].ParentPath] = append(groupDep[deps[i].ParentPath], deps[i].ToDepartment())
+		groupDep[deps[i].ParentPath] = append(groupDep[deps[i].ParentPath], depDomain)
 	}
 
 	l.buildTree(rootDep, groupDep) // 构建部门树结构
@@ -122,6 +169,7 @@ func (l *department) Create(ctx context.Context, req *domain.Department) (err er
 		ParentPath: parentPath,
 		Level:      req.Level,
 		LeaderId:   req.LeaderId,
+		Count:      1, // 创建时默认有1个成员（负责人）
 		CreateAt:   time.Now().Unix(),
 	})
 	if err != nil {
@@ -187,7 +235,7 @@ func (l *department) Delete(ctx context.Context, req *domain.IdPathReq) (err err
 
 // SetDepartmentUsers 设置部门用户业务逻辑
 func (l *department) SetDepartmentUsers(ctx context.Context, req *domain.SetDepartmentUser) (err error) {
-	_, err = l.svcCtx.DepartmentModel.FindOne(ctx, req.DepId) // 验证部门是否存在
+	dep, err := l.svcCtx.DepartmentModel.FindOne(ctx, req.DepId) // 验证部门是否存在
 	if err != nil {
 		return err
 	}
@@ -197,7 +245,14 @@ func (l *department) SetDepartmentUsers(ctx context.Context, req *domain.SetDepa
 		return err
 	}
 
-	return l.svcCtx.DepartmentUserModel.Inserts(ctx, req.DepId, req.UserIds) // 批量插入新的用户关联
+	err = l.svcCtx.DepartmentUserModel.Inserts(ctx, req.DepId, req.UserIds) // 批量插入新的用户关联
+	if err != nil {
+		return err
+	}
+
+	// 更新department表的count字段
+	dep.Count = int64(len(req.UserIds))
+	return l.svcCtx.DepartmentModel.Update(ctx, dep)
 }
 
 // DepartmentUserInfo 获取用户部门信息业务逻辑（包含完整的上级部门层级）
@@ -254,4 +309,148 @@ func (l *department) DepartmentUserInfo(ctx context.Context, req *domain.IdPathR
 	}
 
 	return root, nil
+}
+
+// AddDepartmentUser 添加部门员工业务逻辑
+// 当员工加入子部门时,会自动加入该部门的所有上级部门
+func (l *department) AddDepartmentUser(ctx context.Context, req *domain.AddDepartmentUser) (err error) {
+	// 验证部门是否存在
+	dep, err := l.svcCtx.DepartmentModel.FindOne(ctx, req.DepId)
+	if err != nil {
+		return err
+	}
+
+	// 验证用户是否存在
+	_, err = l.svcCtx.UserModel.FindOne(ctx, req.UserId)
+	if err != nil {
+		return errors.New("用户不存在")
+	}
+
+	// 检查用户是否已在该部门
+	depUsers, err := l.svcCtx.DepartmentUserModel.List(ctx, &domain.DepartmentListReq{DepId: req.DepId})
+	if err != nil {
+		return err
+	}
+	for _, du := range depUsers {
+		if du.UserId == req.UserId {
+			return errors.New("该用户已在此部门中")
+		}
+	}
+
+	// 1. 添加用户到当前部门
+	err = l.svcCtx.DepartmentUserModel.Insert(ctx, &model.DepartmentUser{
+		DepId:  req.DepId,
+		UserId: req.UserId,
+	})
+	if err != nil {
+		return err
+	}
+
+	// 2. 如果有上级部门,将用户也添加到所有上级部门
+	if len(dep.ParentPath) > 0 {
+		// 解析父路径获取所有上级部门ID
+		parentIds := model.ParseParentPath(dep.ParentPath)
+
+		// 为每个上级部门添加该用户
+		for _, parentId := range parentIds {
+			// 检查用户是否已在上级部门中
+			parentDepUsers, err := l.svcCtx.DepartmentUserModel.List(ctx, &domain.DepartmentListReq{DepId: parentId})
+			if err != nil {
+				continue // 查询失败则跳过该上级部门
+			}
+
+			// 检查是否已存在
+			exists := false
+			for _, pdu := range parentDepUsers {
+				if pdu.UserId == req.UserId {
+					exists = true
+					break
+				}
+			}
+
+			// 如果不存在则添加
+			if !exists {
+				err = l.svcCtx.DepartmentUserModel.Insert(ctx, &model.DepartmentUser{
+					DepId:  parentId,
+					UserId: req.UserId,
+				})
+				if err != nil {
+					// 添加失败,记录错误但继续处理其他部门
+					continue
+				}
+			}
+		}
+	}
+
+	return nil
+}
+
+// RemoveDepartmentUser 删除部门员工业务逻辑
+// 当员工从子部门删除时,会自动从该部门的所有上级部门中删除
+func (l *department) RemoveDepartmentUser(ctx context.Context, req *domain.RemoveDepartmentUser) (err error) {
+	// 验证部门是否存在
+	dep, err := l.svcCtx.DepartmentModel.FindOne(ctx, req.DepId)
+	if err != nil {
+		return err
+	}
+
+	// 不能删除部门负责人
+	if req.UserId == dep.LeaderId {
+		return errors.New("不能删除部门负责人")
+	}
+
+	// 检查用户是否在该部门
+	depUsers, err := l.svcCtx.DepartmentUserModel.List(ctx, &domain.DepartmentListReq{DepId: req.DepId})
+	if err != nil {
+		return err
+	}
+
+	found := false
+	var targetDepUser *model.DepartmentUser
+	for _, du := range depUsers {
+		if du.UserId == req.UserId {
+			found = true
+			targetDepUser = du
+			break
+		}
+	}
+
+	if !found {
+		return errors.New("该用户不在此部门中")
+	}
+
+	// 1. 删除用户与当前部门的关联
+	err = l.svcCtx.DepartmentUserModel.Delete(ctx, targetDepUser.ID.Hex())
+	if err != nil {
+		return err
+	}
+
+	// 2. 如果有上级部门,将用户也从所有上级部门中删除
+	if len(dep.ParentPath) > 0 {
+		// 解析父路径获取所有上级部门ID
+		parentIds := model.ParseParentPath(dep.ParentPath)
+
+		// 从每个上级部门删除该用户
+		for _, parentId := range parentIds {
+			// 查找该用户在上级部门的关联记录
+			parentDepUsers, err := l.svcCtx.DepartmentUserModel.List(ctx, &domain.DepartmentListReq{DepId: parentId})
+			if err != nil {
+				continue // 查询失败则跳过该上级部门
+			}
+
+			// 找到并删除关联记录
+			for _, pdu := range parentDepUsers {
+				if pdu.UserId == req.UserId {
+					err = l.svcCtx.DepartmentUserModel.Delete(ctx, pdu.ID.Hex())
+					if err != nil {
+						// 删除失败,记录错误但继续处理其他部门
+						continue
+					}
+					break
+				}
+			}
+		}
+	}
+
+	return nil
 }

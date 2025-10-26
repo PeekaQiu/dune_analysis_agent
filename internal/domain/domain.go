@@ -18,7 +18,7 @@ type User struct {
 	Id       string `json:"id,omitempty"`       // 用户ID
 	Password string `json:"password,omitempty"` // 密码
 	Name     string `json:"name,omitempty"`     // 用户名
-	Status   int    `json:"status"`             // 状态：0=禁用 1=启用（移除omitempty以确保0值也会被序列化）
+	Status   int    `json:"status,omitempty"`   // 状态：0=禁用 1=启用
 }
 
 type LoginReq struct {
@@ -36,10 +36,10 @@ type LoginResp struct {
 }
 
 type UserListReq struct {
-	Ids   []string `json:"ids,omitempty" form:"ids"`     // 用户ID列表
-	Name  string   `json:"name,omitempty" form:"name"`   // 用户名模糊搜索
-	Page  int      `json:"page,omitempty" form:"page"`   // 页码
-	Count int      `json:"count,omitempty" form:"count"` // 每页数量
+	Ids   []string `json:"ids,omitempty"`   // 用户ID列表
+	Name  string   `json:"name,omitempty"`  // 用户名模糊搜索
+	Page  int      `json:"page,omitempty"`  // 页码
+	Count int      `json:"count,omitempty"` // 每页数量
 }
 
 type UserListResp struct {
@@ -54,15 +54,16 @@ type UpdatePasswordReq struct {
 }
 
 type Department struct {
-	Id         string        `json:"id, omitempty"`         // 部门ID
-	Name       string        `json:"name, omitempty"`       // 部门名称
-	ParentId   string        `json:"parentId, omitempty"`   // 父部门ID
-	ParentPath string        `json:"parentPath, omitempty"` // 父部门路径
-	Level      int           `json:"level, omitempty"`      // 部门层级
-	LeaderId   string        `json:"leaderId, omitempty"`   // 部门负责人ID
-	Leader     string        `json:"leader, omitempty"`     // 部门负责人姓名
-	Count      int64         `json:"count, omitempty"`      // 部门人数
-	Child      []*Department `json:"child, omitempty"`      // 子部门列表
+	Id         string            `json:"id, omitempty"`         // 部门ID
+	Name       string            `json:"name, omitempty"`       // 部门名称
+	ParentId   string            `json:"parentId, omitempty"`   // 父部门ID
+	ParentPath string            `json:"parentPath, omitempty"` // 父部门路径
+	Level      int               `json:"level, omitempty"`      // 部门层级
+	LeaderId   string            `json:"leaderId, omitempty"`   // 部门负责人ID
+	Leader     string            `json:"leader, omitempty"`     // 部门负责人姓名
+	Count      int64             `json:"count, omitempty"`      // 部门人数
+	Users      []*DepartmentUser `json:"users, omitempty"`      // 部门用户列表
+	Child      []*Department     `json:"child, omitempty"`      // 子部门列表
 }
 
 type DepartmentUser struct {
@@ -85,6 +86,16 @@ type DepartmentPathReq struct {
 type SetDepartmentUser struct {
 	DepId   string   `json:"depId"`   // 部门ID
 	UserIds []string `json:"userIds"` // 用户ID列表
+}
+
+type AddDepartmentUser struct {
+	DepId  string `json:"depId"`  // 部门ID
+	UserId string `json:"userId"` // 要添加的用户ID
+}
+
+type RemoveDepartmentUser struct {
+	DepId  string `json:"depId"`  // 部门ID
+	UserId string `json:"userId"` // 要删除的用户ID
 }
 
 type DepartmentSoaResp struct {
@@ -263,11 +274,11 @@ type ApprovalListResp struct {
 }
 
 type ChatReq struct {
-	Prompts    string `json:"prompts,omitempty"`    // 用户输入的提示词/问题
-	ChatType   int    `json:"chatType,omitempty"`   // 聊天类型：0=默认对话, 1=todo查询, 2=todo添加, 3=审批查询, 4=聊天日志总结
-	RelationId string `json:"relationId,omitempty"` // 关联ID，用于群消息总结时指定会话ID（"all"表示群聊）
-	StartTime  int64  `json:"startTime,omitempty"`  // 开始时间（Unix时间戳，秒），用于指定消息总结的时间范围
-	EndTime    int64  `json:"endTime,omitempty"`    // 结束时间（Unix时间戳，秒），用于指定消息总结的时间范围
+	Prompts    string `json:"prompts,omitempty"`
+	ChatType   int    `json:"chatType,omitempty"`
+	RelationId string `json:"relationId,omitempty"`
+	StartTime  int64  `json:"startTime,omitempty"`
+	EndTime    int64  `json:"endTime,omitempty"`
 }
 
 type ChatResp struct {
