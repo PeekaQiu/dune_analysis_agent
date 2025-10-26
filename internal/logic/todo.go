@@ -16,13 +16,13 @@ import (
 
 // Todo 待办事项业务逻辑接口，定义了待办事项相关的所有业务操作方法
 type Todo interface {
-	Info(ctx context.Context, req *domain.IdPathReq) (resp *domain.TodoInfoResp, err error)       // 获取待办事项详情
-	Create(ctx context.Context, req *domain.Todo) (resp *domain.IdResp, err error)               // 创建待办事项
-	Edit(ctx context.Context, req *domain.Todo) (err error)                                      // 编辑待办事项
-	Delete(ctx context.Context, req *domain.IdPathReq) (err error)                               // 删除待办事项
-	Finish(ctx context.Context, req *domain.FinishedTodoReq) (err error)                         // 完成待办事项
-	CreateRecord(ctx context.Context, req *domain.TodoRecord) (err error)                        // 创建待办操作记录
-	List(ctx context.Context, req *domain.TodoListReq) (resp *domain.TodoListResp, err error)    // 获取待办事项列表
+	Info(ctx context.Context, req *domain.IdPathReq) (resp *domain.TodoInfoResp, err error)   // 获取待办事项详情
+	Create(ctx context.Context, req *domain.Todo) (resp *domain.IdResp, err error)            // 创建待办事项
+	Edit(ctx context.Context, req *domain.Todo) (err error)                                   // 编辑待办事项
+	Delete(ctx context.Context, req *domain.IdPathReq) (err error)                            // 删除待办事项
+	Finish(ctx context.Context, req *domain.FinishedTodoReq) (err error)                      // 完成待办事项
+	CreateRecord(ctx context.Context, req *domain.TodoRecord) (err error)                     // 创建待办操作记录
+	List(ctx context.Context, req *domain.TodoListReq) (resp *domain.TodoListResp, err error) // 获取待办事项列表
 }
 
 // todo 待办事项业务逻辑的默认实现
@@ -93,14 +93,14 @@ func (l *todo) Create(ctx context.Context, req *domain.Todo) (resp *domain.IdRes
 	for _, id := range req.ExecuteIds {
 		executes = append(executes, &model.UserTodo{
 			UserId:     id,
-			TodoStatus: model.TodoInProgress,
+			TodoStatus: model.TodoPending, // 新建待办默认为"待处理"状态
 		})
 	}
 
 	if len(executes) == 0 { // 如果没有指定执行人，默认为创建人
 		executes = append(executes, &model.UserTodo{
 			UserId:     uid,
-			TodoStatus: model.TodoInProgress,
+			TodoStatus: model.TodoPending, // 新建待办默认为"待处理"状态
 		})
 	}
 
@@ -118,7 +118,7 @@ func (l *todo) Create(ctx context.Context, req *domain.Todo) (resp *domain.IdRes
 		Desc:       req.Desc,
 		Records:    records,
 		Executes:   executes,
-		TodoStatus: model.TodoInProgress,
+		TodoStatus: model.TodoPending, // 新建待办默认为"待处理"状态
 		CreateAt:   time.Now().Unix(),
 		UpdateAt:   time.Now().Unix(),
 	})
@@ -131,9 +131,29 @@ func (l *todo) Create(ctx context.Context, req *domain.Todo) (resp *domain.IdRes
 	}, nil
 }
 
-// Edit 编辑待办事项，目前为空实现
+// Edit 编辑待办事项，更新标题、描述、截止时间和状态
 func (l *todo) Edit(ctx context.Context, req *domain.Todo) (err error) {
-	return
+	// 将字符串ID转换为ObjectID
+	oid, err := primitive.ObjectIDFromHex(req.ID)
+	if err != nil {
+		return errors.New("无效的待办事项ID")
+	}
+
+	// 查询原有待办事项
+	todo, err := l.svcCtx.TodoModel.FindOne(ctx, req.ID)
+	if err != nil {
+		return err
+	}
+
+	// 更新字段
+	todo.Title = req.Title
+	todo.Desc = req.Desc
+	todo.DeadlineAt = req.DeadlineAt
+	todo.TodoStatus = model.TodoStatus(req.Status)
+	todo.ID = oid
+
+	// 调用Update方法保存
+	return l.svcCtx.TodoModel.Update(ctx, todo)
 }
 
 // Delete 删除待办事项，只有创建人可以删除
@@ -203,12 +223,49 @@ func (l *todo) List(ctx context.Context, req *domain.TodoListReq) (resp *domain.
 		return nil, err
 	}
 
+	// 收集所有用户ID（包括创建人和执行人）
+	userIds := make(map[string]bool)
+	for i := range data {
+		userIds[data[i].CreatorId] = true
+		for _, exec := range data[i].Executes {
+			userIds[exec.UserId] = true
+		}
+	}
+
+	// 转换为数组
+	userIdList := make([]string, 0, len(userIds))
+	for uid := range userIds {
+		userIdList = append(userIdList, uid)
+	}
+
+	// 批量查询用户信息
+	users, err := l.svcCtx.UserModel.ListToMaps(ctx, &domain.UserListReq{Ids: userIdList})
+	if err != nil {
+		return nil, err
+	}
+
 	var todoDomains []*domain.Todo
 	for i, _ := range data {
 		if time.Now().Unix() > data[i].DeadlineAt { // 检查是否超时
 			data[i].TodoStatus = model.TodoTimeout
 		}
-		todoDomains = append(todoDomains, data[i].ToDomainTodo())
+
+		todoDomain := data[i].ToDomainTodo()
+		// 设置创建人名称
+		if creator, ok := users[data[i].CreatorId]; ok {
+			todoDomain.CreatorName = creator.Name
+		}
+
+		// 设置执行人信息（包含用户名和状态）
+		executeInfos := make([]string, 0, len(data[i].Executes))
+		for _, exec := range data[i].Executes {
+			if user, ok := users[exec.UserId]; ok {
+				executeInfos = append(executeInfos, user.Name)
+			}
+		}
+		todoDomain.ExecuteIds = executeInfos
+
+		todoDomains = append(todoDomains, todoDomain)
 	}
 
 	return &domain.TodoListResp{
