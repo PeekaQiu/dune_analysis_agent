@@ -195,8 +195,9 @@ func (l *department) Create(ctx context.Context, req *domain.Department) (err er
 		return err
 	}
 
-	// 将部门主管也添加到部门中
-	return l.svcCtx.DepartmentUserModel.Insert(ctx, &model.DepartmentUser{
+	// 将部门负责人添加到当前部门，并级联添加到所有父部门
+	// 使用 AddDepartmentUser 方法，它会自动处理级联逻辑
+	return l.AddDepartmentUser(ctx, &domain.AddDepartmentUser{
 		DepId:  depId.Hex(),
 		UserId: req.LeaderId,
 	})
