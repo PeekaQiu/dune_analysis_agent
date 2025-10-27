@@ -122,22 +122,22 @@ func NewLeave(svc *svc.ServiceContext) *Leave {
 	output := outputparserx.NewStructured([]outputparserx.ResponseSchema{
 		{
 			Name:        "type",
-			Description: "type of leave; enum 0. Personal leave, 1. Vacation, 2. Sick leave, 3. Annual leave, 4. Maternity leave, 5. Paternity leave, 6. Marriage leave, 7. Bereavement leave, 8. Breastfeeding leave; number to be completed",
+			Description: "type of leave; Extract from the input which should contain this information. enum: 1=事假, 2=调休, 3=病假, 4=年假, 5=产假, 6=陪产假, 7=婚假, 8=丧假, 9=哺乳假",
 			Type:        "int",
 		}, {
 			Name:        "startTime",
-			Description: "leave start time,data application time stamp,  such as 1720921573",
+			Description: "leave start time in Unix timestamp (seconds). The input should already contain the timestamp value obtained from time_parser tool.",
 			Type:        "int64",
 		}, {
 			Name:        "endTime",
-			Description: "leave end time,data application time stamp,  such as 1720921573",
+			Description: "leave end time in Unix timestamp (seconds). The input should already contain the timestamp value obtained from time_parser tool.",
 			Type:        "int64",
 		}, {
 			Name:        "reason",
-			Description: "Reason for leave",
+			Description: "Reason for leave. Extract from input.",
 		}, {
 			Name:        "timeType",
-			Description: "Leave time type; enum 1. Hours, 2. Days; Use the day type for more than 24 hours, and use the hour type for less than 23 hours; number to be completed",
+			Description: "Leave duration type; enum: 1=小时(Hours), 2=天(Days). Calculate from startTime and endTime difference.",
 			Type:        "int64",
 		},
 	})

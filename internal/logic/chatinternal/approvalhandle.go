@@ -14,6 +14,7 @@ type ApprovalHandle struct {
 func NewApprovalHandle(svc *svc.ServiceContext) *ApprovalHandle {
 	return &ApprovalHandle{
 		baseChat: NewBaseChat(svc, []tools.Tool{
+			toolx.NewTimeParser(svc), // 时间解析工具，用于将自然语言时间转换为Unix时间戳
 			toolx.NewApprovalAdd(svc),
 			toolx.NewApprovalFind(svc),
 		}),
