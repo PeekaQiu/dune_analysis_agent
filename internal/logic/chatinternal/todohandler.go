@@ -13,6 +13,8 @@ type TodoHandle struct {
 func NewTodoHandle(svc *svc.ServiceContext) *TodoHandle {
 	return &TodoHandle{
 		baseChat: NewBaseChat(svc, []tools.Tool{
+			toolx.NewUserList(svc),   // 用户列表查询工具，用于将用户名转换为用户ID
+			toolx.NewTimeParser(svc), // 时间解析工具，用于将自然语言时间转换为Unix时间戳
 			toolx.NewTodoAdd(svc),
 			toolx.NewTodoFind(svc),
 		}),

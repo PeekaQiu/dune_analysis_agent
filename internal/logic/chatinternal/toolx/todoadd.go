@@ -13,9 +13,9 @@ import (
 
 // TodoAdd 待办事项添加工具，实现AI代理的待办创建功能
 type TodoAdd struct {
-	svc          *svc.ServiceContext        // 服务上下文
-	callback     callbacks.Handler          // 回调处理器，用于记录执行日志
-	outputparser outputparserx.Structured   // 结构化输出解析器，解析AI输出为结构化数据
+	svc          *svc.ServiceContext      // 服务上下文
+	callback     callbacks.Handler        // 回调处理器，用于记录执行日志
+	outputparser outputparserx.Structured // 结构化输出解析器，解析AI输出为结构化数据
 }
 
 // NewTodoAdd 创建待办事项添加工具实例
@@ -30,7 +30,7 @@ func NewTodoAdd(svc *svc.ServiceContext) *TodoAdd {
 				Description: "todo title",
 			}, {
 				Name:        "deadlineAt",
-				Description: "calculate the final deadline based on the time information entered by the user and combined with today's time. a Unix time",
+				Description: "the deadline Unix timestamp (in seconds). You MUST use the time_parser tool first to convert the user's time expression to a timestamp, then use the timestamp value returned by time_parser tool here.",
 				Type:        "int64",
 			}, {
 				Name:        "desc",
@@ -54,6 +54,7 @@ func (t *TodoAdd) Description() string {
 	template := `
 	a todo add interface.
 	use when you need to create a todo.
+	IMPORTANT: if user mentions a person's name (like "王员工"), you MUST first use the user_list tool to query and get the user's ID, then use that ID in executeIds field.
 	keep Chinese output.
 ` + t.outputparser.GetFormatInstructions()
 
