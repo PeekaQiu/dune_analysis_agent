@@ -38,8 +38,8 @@ func NewApprovalModel(db *mongo.Database) ApprovalModel {
 // List 根据条件查询审批列表
 func (m *defaultApprovalModel) List(ctx context.Context, req *domain.ApprovalListReq) ([]*Approval, int64, error) {
 	var (
-		data   []*Approval // 存储查询结果
-		opt    = &options.FindOptions{
+		data []*Approval // 存储查询结果
+		opt  = &options.FindOptions{
 			// 按创建时间降序排序
 			Sort: bson.M{
 				"createAt": -1,
@@ -53,11 +53,12 @@ func (m *defaultApprovalModel) List(ctx context.Context, req *domain.ApprovalLis
 	// 根据请求类型构建查询过滤器
 	switch ApprovalOptionType(req.Type) {
 	case ApprovalSubmit:
-		// 查询我提交的
+		// 查询我提交的：只查询申请人是当前用户的记录
 		filter["userId"] = req.UserId
 	case ApprovalAudit:
-		// 查询我审核的
+		// 查询待我审批的：只查询当前审批人是当前用户且状态为处理中的记录
 		filter["approvalId"] = req.UserId
+		filter["status"] = Processed // 只显示待处理的审批
 	}
 
 	// 执行查询

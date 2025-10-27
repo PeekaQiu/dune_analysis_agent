@@ -10,7 +10,7 @@ type ApprovalOptionType int
 
 const (
 	ApprovalSubmit ApprovalOptionType = iota + 1 // 我提交的
-	ApprovalAudit                              // 我审核的
+	ApprovalAudit                                // 我审核的
 )
 
 // ApprovalType 审批类型
@@ -139,10 +139,10 @@ type (
 		UserId   string         `bson:"userId,omitempty" json:"userId,omitempty"`     // 申请人用户ID
 		No       string         `bson:"no,omitempty" json:"no,omitempty"`             // 审批编号
 		Type     ApprovalType   `bson:"type,omitempty" json:"type,omitempty"`         // 审批类型
-		Status   ApprovalStatus `bson:"status,omitempty" json:"status,omitempty"`       // 审批状态
-		Title    string         `bson:"title,omitempty" json:"title,omitempty"`         // 审批标题
-		Abstract string         `bson:"abstract,omitempty" json:"abstract,omitempty"`   // 审批摘要
-		Reason   string         `bson:"reason,omitempty" json:"reason,omitempty"`       // 申请理由
+		Status   ApprovalStatus `bson:"status,omitempty" json:"status,omitempty"`     // 审批状态
+		Title    string         `bson:"title,omitempty" json:"title,omitempty"`       // 审批标题
+		Abstract string         `bson:"abstract,omitempty" json:"abstract,omitempty"` // 审批摘要
+		Reason   string         `bson:"reason,omitempty" json:"reason,omitempty"`     // 申请理由
 
 		ApprovalId    string      `bson:"approvalId,omitempty"`    // 当前审批人ID
 		ApprovalIdx   int         `bson:"approvalIdx,omitempty"`   // 当前审批人索引
@@ -167,7 +167,7 @@ type (
 	Approver struct {
 		UserId   string         `bson:"userId,omitempty"`   // 用户ID
 		UserName string         `bson:"userName,omitempty"` // 用户姓名
-		Status   ApprovalStatus `bson:"status,omitempty"`  // 审批状态
+		Status   ApprovalStatus `bson:"status,omitempty"`   // 审批状态
 		Reason   string         `bson:"reason,omitempty"`   // 审批理由
 	}
 
@@ -249,10 +249,14 @@ func (m *Approval) ToDomainApprovalInfo() *domain.ApprovalInfoResp {
 // ToDomainApprovalList 将数据库模型转换为审批列表项响应模型
 func (m *Approval) ToDomainApprovalList() *domain.ApprovalList {
 	return &domain.ApprovalList{
-		Id:       m.ID.Hex(), // 使用数据库ID作为唯一标识
-		Type:     int(m.Type),
-		Status:   int(m.Status),
-		Title:    m.Title,
-		Abstract: m.Abstract,
+		Id:              m.ID.Hex(), // 使用数据库ID作为唯一标识
+		No:              m.No,       // 审批编号
+		Type:            int(m.Type),
+		Status:          int(m.Status),
+		Title:           m.Title,
+		Abstract:        m.Abstract,
+		CreateId:        m.UserId,     // 创建人ID
+		ParticipatingId: m.ApprovalId, // 当前审批人ID
+		CreateAt:        m.CreateAt,   // 创建时间
 	}
 }

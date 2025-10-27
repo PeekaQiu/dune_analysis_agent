@@ -71,7 +71,7 @@ func (l *approval) Info(ctx context.Context, req *domain.IdPathReq) (resp *domai
 		resp.Approvers = append(resp.Approvers, &domain.Approver{
 			UserId:   users[approver.UserId].ID.Hex(),
 			UserName: users[approver.UserId].Name,
-			Status:   int(approval.Status),
+			Status:   int(approver.Status),
 			Reason:   approver.Reason,
 		})
 	}
@@ -178,10 +178,10 @@ func (l *approval) Create(ctx context.Context, req *domain.Approval) (resp *doma
 	}
 
 	// 设置审批流程相关信息
-	approval.Approvers = approvals           // 审批人列表
-	approval.Participation = participations  // 参与人员列表
-	approval.ApprovalId = dep.LeaderId       // 当前审批人ID（从直属部门负责人开始）
-	approval.UserId = uid                    // 申请人ID
+	approval.Approvers = approvals          // 审批人列表
+	approval.Participation = participations // 参与人员列表
+	approval.ApprovalId = dep.LeaderId      // 当前审批人ID（从直属部门负责人开始）
+	approval.UserId = uid                   // 申请人ID
 
 	// 保存审批记录到数据库
 	if err = l.svcCtx.ApprovalModel.Insert(ctx, approval); err != nil {
@@ -229,27 +229,37 @@ func (l *approval) Dispose(ctx context.Context, req *domain.DisposeReq) (err err
 		return errors.New("该审核已拒绝")
 	}
 
-	// 记录当前审批人的审批结果
-	approval.Approvers[approval.ApprovalIdx].Status = model.Pass
-	approval.Approvers[approval.ApprovalIdx].Reason = req.Reason
+	// 处理拒绝操作
+	if model.ApprovalStatus(req.Status) == model.Refuse {
+		// 记录当前审批人的拒绝状态和原因
+		approval.Approvers[approval.ApprovalIdx].Status = model.Refuse
+		approval.Approvers[approval.ApprovalIdx].Reason = req.Reason
+		// 设置整体审批状态为拒绝
+		approval.Status = model.Refuse
+	} else if model.ApprovalStatus(req.Status) == model.Pass {
+		// 处理通过操作
+		// 记录当前审批人的通过状态和原因
+		approval.Approvers[approval.ApprovalIdx].Status = model.Pass
+		approval.Approvers[approval.ApprovalIdx].Reason = req.Reason
 
-	// 处理审批流程流转
-	// 如果是通过且还有下一级审批人，则流转到下一级
-	if model.ApprovalStatus(req.Status) == model.Pass && len(approval.Approvers)-1 > approval.ApprovalIdx {
-		approval.ApprovalIdx++                                            // 审批索引递增
-		approval.ApprovalId = approval.Approvers[approval.ApprovalIdx].UserId // 设置下一个审批人
-	} else {
-		// 检查是否所有审批人都已通过
-		isPass := true
-		for _, approver := range approval.Approvers {
-			if approver.Status != model.Pass {
-				isPass = false
-				break
+		// 如果还有下一级审批人，则流转到下一级
+		if len(approval.Approvers)-1 > approval.ApprovalIdx {
+			approval.ApprovalIdx++                                                // 审批索引递增
+			approval.ApprovalId = approval.Approvers[approval.ApprovalIdx].UserId // 设置下一个审批人
+			// 整体状态保持为处理中
+		} else {
+			// 这是最后一个审批人，检查是否所有审批人都已通过
+			isPass := true
+			for _, approver := range approval.Approvers {
+				if approver.Status != model.Pass {
+					isPass = false
+					break
+				}
 			}
-		}
-		// 如果所有审批人都已通过，则设置整体状态为通过
-		if isPass {
-			approval.Status = model.Pass
+			// 如果所有审批人都已通过，则设置整体状态为通过
+			if isPass {
+				approval.Status = model.Pass
+			}
 		}
 	}
 
@@ -259,6 +269,10 @@ func (l *approval) Dispose(ctx context.Context, req *domain.DisposeReq) (err err
 
 // List 获取审批列表
 func (l *approval) List(ctx context.Context, req *domain.ApprovalListReq) (resp *domain.ApprovalListResp, err error) {
+	// 从Token中获取当前用户ID，确保查询的是当前登录用户的数据
+	uid := token.GetUId(ctx)
+	req.UserId = uid
+
 	// 从数据库查询审批列表数据
 	data, count, err := l.svcCtx.ApprovalModel.List(ctx, req)
 	if err != nil {
@@ -280,13 +294,16 @@ func (l *approval) List(ctx context.Context, req *domain.ApprovalListReq) (resp 
 
 // newApproval 创建新的审批记录实例
 func (l *approval) newApproval(req *domain.Approval) *model.Approval {
+	now := time.Now().Unix()
 	return &model.Approval{
-		ID:     primitive.NewObjectID(),        // 生成新的ObjectID
-		UserId: req.UserId,                     // 申请人ID
-		No:     GenRandomNo(11),                // 生成随机审批编号
-		Type:   model.ApprovalType(req.Type),   // 审批类型
-		Status: model.Processed,                // 初始状态为处理中
-		Reason: req.Reason,                     // 申请理由
+		ID:       primitive.NewObjectID(),      // 生成新的ObjectID
+		UserId:   req.UserId,                   // 申请人ID
+		No:       GenRandomNo(11),              // 生成随机审批编号
+		Type:     model.ApprovalType(req.Type), // 审批类型
+		Status:   model.Processed,              // 初始状态为处理中
+		Reason:   req.Reason,                   // 申请理由
+		CreateAt: now,                          // 创建时间
+		UpdateAt: now,                          // 更新时间
 	}
 }
 

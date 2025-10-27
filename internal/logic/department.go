@@ -65,11 +65,30 @@ func (l *department) Soa(ctx context.Context) (resp *domain.DepartmentSoaResp, e
 	depUsersMap := make(map[string][]*domain.DepartmentUser) // 部门ID -> 用户列表映射
 	allDepUsers, err := l.svcCtx.DepartmentUserModel.List(ctx, &domain.DepartmentListReq{})
 	if err == nil {
+		// 收集所有部门用户的用户ID
+		allUserIds := make([]string, 0, len(allDepUsers))
+		for _, depUser := range allDepUsers {
+			allUserIds = append(allUserIds, depUser.UserId)
+		}
+
+		// 批量查询所有用户信息
+		userMap := make(map[string]string)
+		if len(allUserIds) > 0 {
+			users, _, err := l.svcCtx.UserModel.List(ctx, &domain.UserListReq{Ids: allUserIds})
+			if err == nil {
+				for _, user := range users {
+					userMap[user.ID.Hex()] = user.Name
+				}
+			}
+		}
+
+		// 填充部门用户信息
 		for _, depUser := range allDepUsers {
 			depUserCountMap[depUser.DepId]++
+			userName := userMap[depUser.UserId]
 			depUsersMap[depUser.DepId] = append(depUsersMap[depUser.DepId], &domain.DepartmentUser{
 				UserId:   depUser.UserId,
-				UserName: "", // 暂时为空,后面填充
+				UserName: userName, // 填充用户名称
 			})
 		}
 	}

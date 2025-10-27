@@ -252,20 +252,22 @@ type DisposeReq struct {
 }
 
 type ApprovalListReq struct {
-	UserId string `json:"userId,omitempty"`
-	Type   int    `json:"type,omitempty"`
-	Page   int    `json:"page,omitempty"`
-	Count  int    `json:"count,omitempty"`
+	UserId string `form:"userId" json:"userId,omitempty"`
+	Type   int    `form:"type" json:"type,omitempty"`
+	Page   int    `form:"page" json:"page,omitempty"`
+	Count  int    `form:"count" json:"count,omitempty"`
 }
 
 type ApprovalList struct {
 	Id              string `json:"id"`
+	No              string `json:"no"`
 	Type            int    `json:"type"`
 	Status          int    `json:"status"`
 	Title           string `json:"title"`
 	Abstract        string `json:"abstract"`
 	CreateId        string `json:"createId"`
 	ParticipatingId string `json:"participatingId"`
+	CreateAt        int64  `json:"createAt"`
 }
 
 type ApprovalListResp struct {
