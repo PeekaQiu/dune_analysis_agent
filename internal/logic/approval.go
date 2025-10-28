@@ -105,9 +105,12 @@ func (l *approval) Create(ctx context.Context, req *domain.Approval) (resp *doma
 			approval.Reason = req.Leave.Reason
 		}
 	case model.GoOutApproval: // 外出审批
+		// 计算外出时长（小时）
+		duration := float32(req.GoOut.EndTime-req.GoOut.StartTime) / 3600.0
 		approval.GoOut = &model.GoOut{
 			StartTime: req.GoOut.StartTime,
 			EndTime:   req.GoOut.EndTime,
+			Duration:  duration,
 			Reason:    req.GoOut.Reason,
 		}
 		// 生成外出审批摘要

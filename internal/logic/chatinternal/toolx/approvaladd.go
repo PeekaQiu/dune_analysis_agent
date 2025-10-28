@@ -65,6 +65,26 @@ func NewApprovalAdd(svc *svc.ServiceContext) *ApprovalAdd {
 				Name:        "workCheckType",
 				Description: "For Card replacement Approval only. Check type: 1=上班卡(On-work check), 2=下班卡(Off-work check). Infer from user's description (下班=2, 上班=1).",
 				Type:        "int",
+			}, {
+				Name:        "goOutStartTimeStr",
+				Description: "For Go out Approval only. The start time string from user input. Extract the exact date-time string (e.g., '2025-10-24 09:00', '2025年10月24日9点', '10月24日9点'). If user provides relative time (e.g., '明天上午9点'), use time_parser tool first and put the result in goOutStartTime field instead.",
+				Type:        "string",
+			}, {
+				Name:        "goOutEndTimeStr",
+				Description: "For Go out Approval only. The end time string from user input. Extract the exact date-time string (e.g., '2025-10-24 11:00', '2025年10月24日11点', '10月24日11点'). If user provides relative time (e.g., '明天上午11点'), use time_parser tool first and put the result in goOutEndTime field instead.",
+				Type:        "string",
+			}, {
+				Name:        "goOutStartTime",
+				Description: "For Go out Approval only. Start time Unix timestamp for relative time expressions. Only use this if user provides relative time - use time_parser tool. Leave empty if goOutStartTimeStr is provided.",
+				Type:        "int64",
+			}, {
+				Name:        "goOutEndTime",
+				Description: "For Go out Approval only. End time Unix timestamp for relative time expressions. Only use this if user provides relative time - use time_parser tool. Leave empty if goOutEndTimeStr is provided.",
+				Type:        "int64",
+			}, {
+				Name:        "goOutReason",
+				Description: "For Go out Approval only. REQUIRED. The reason for going out. Extract from user input (e.g., '拜访客户', '外出办事', '出差').",
+				Type:        "string",
 			},
 		}),
 	}
@@ -129,7 +149,22 @@ func (a *ApprovalAdd) Description() string {
 	- reason (原因)
 	- timeType: 1=小时(Hours), 2=天(Days)
 
-	Only call this tool after ALL required information is available.
+	For Go out Approval (type=4), required fields:
+	- goOutStartTimeStr / goOutStartTime (开始时间):
+	  * If user provides specific date-time (e.g., "2025-10-24 09:00"), extract it as goOutStartTimeStr string
+	  * If user provides relative time (e.g., "明天上午9点"), use time_parser tool first, then use goOutStartTime timestamp
+	  * Supported formats: "YYYY-MM-DD HH:mm", "YYYY年MM月DD日HH点", "MM月DD日HH:mm"
+
+	- goOutEndTimeStr / goOutEndTime (结束时间):
+	  * Same format requirements as start time
+	  * Must be AFTER start time
+
+	- goOutReason (外出原因):
+	  * REQUIRED. Extract from user input
+	  * Common valid reasons: "拜访客户", "外出办事", "出差", "见客户"
+	  * DO NOT ask for additional details if reason is provided
+
+	After extracting all required information, call this tool to create the approval.
 	Keep Chinese output.
 ` + a.outputparser.GetFormatInstructions()
 }
@@ -158,6 +193,11 @@ func (a *ApprovalAdd) Call(ctx context.Context, input string) (string, error) {
 	// 如果是补卡审批，直接使用AI提取的结构化数据
 	if model.ApprovalType(approvalType) == model.MakeCardApproval {
 		return a.createMakeCardApproval(ctx, data)
+	}
+
+	// 如果是外出审批，直接使用AI提取的结构化数据
+	if model.ApprovalType(approvalType) == model.GoOutApproval {
+		return a.createGoOutApproval(ctx, data)
 	}
 
 	// 其他类型的审批保持原有逻辑
@@ -418,6 +458,111 @@ func (a *ApprovalAdd) createMakeCardApproval(ctx context.Context, data map[strin
 	}
 
 	fmt.Printf("[DEBUG] 补卡审批API响应: %s\n", string(addRes))
+
+	var idResp domain.IdRespInfo
+	if err := json.Unmarshal(addRes, &idResp); err != nil {
+		return "", fmt.Errorf("failed to parse response: %w", err)
+	}
+
+	return Success + "\ncreated approval id : " + idResp.Data.Id, nil
+}
+
+// createGoOutApproval 直接创建外出审批，绕过LLMChain
+func (a *ApprovalAdd) createGoOutApproval(ctx context.Context, data map[string]any) (string, error) {
+	var goOutData domain.GoOut
+	fmt.Printf("[DEBUG] 外出审批收到的数据: %+v\n", data)
+
+	var missingFields []string
+	var hasValidStartTime bool
+	if v, ok := data["goOutStartTimeStr"]; ok && v != nil {
+		if dateStr, ok := v.(string); ok && dateStr != "" {
+			timestamp, err := parseDateTimeString(dateStr)
+			if err != nil {
+				return "", fmt.Errorf("开始时间格式解析失败: %s, 请使用格式如: 2025-10-24 09:00", dateStr)
+			}
+			goOutData.StartTime = timestamp
+			hasValidStartTime = true
+			fmt.Printf("[DEBUG] 从字符串解析开始时间: %s -> %d\n", dateStr, timestamp)
+		}
+	}
+	if !hasValidStartTime {
+		if v, ok := data["goOutStartTime"]; ok && v != nil {
+			if val, ok := v.(float64); ok && val > 0 {
+				goOutData.StartTime = int64(val)
+				hasValidStartTime = true
+				fmt.Printf("[DEBUG] 使用时间戳开始时间: %d\n", goOutData.StartTime)
+			}
+		}
+	}
+	if !hasValidStartTime {
+		missingFields = append(missingFields, "开始时间")
+	}
+
+	var hasValidEndTime bool
+	if v, ok := data["goOutEndTimeStr"]; ok && v != nil {
+		if dateStr, ok := v.(string); ok && dateStr != "" {
+			timestamp, err := parseDateTimeString(dateStr)
+			if err != nil {
+				return "", fmt.Errorf("结束时间格式解析失败: %s, 请使用格式如: 2025-10-24 11:00", dateStr)
+			}
+			goOutData.EndTime = timestamp
+			hasValidEndTime = true
+			fmt.Printf("[DEBUG] 从字符串解析结束时间: %s -> %d\n", dateStr, timestamp)
+		}
+	}
+	if !hasValidEndTime {
+		if v, ok := data["goOutEndTime"]; ok && v != nil {
+			if val, ok := v.(float64); ok && val > 0 {
+				goOutData.EndTime = int64(val)
+				hasValidEndTime = true
+				fmt.Printf("[DEBUG] 使用时间戳结束时间: %d\n", goOutData.EndTime)
+			}
+		}
+	}
+	if !hasValidEndTime {
+		missingFields = append(missingFields, "结束时间")
+	}
+
+	if hasValidStartTime && hasValidEndTime && goOutData.EndTime <= goOutData.StartTime {
+		return "", fmt.Errorf("结束时间必须晚于开始时间")
+	}
+
+	if v, ok := data["goOutReason"]; ok && v != nil {
+		if val, ok := v.(string); ok && val != "" {
+			goOutData.Reason = val
+			fmt.Printf("[DEBUG] 外出原因: %s\n", goOutData.Reason)
+		} else {
+			missingFields = append(missingFields, "外出原因")
+		}
+	} else {
+		missingFields = append(missingFields, "外出原因")
+	}
+
+	if len(missingFields) > 0 {
+		errorMsg := fmt.Sprintf("创建外出审批缺少必要信息：%s\n\n", strings.Join(missingFields, "、"))
+		errorMsg += "请提供以下信息：\n"
+		errorMsg += "1. 开始时间（格式：YYYY-MM-DD HH:mm，如 2025-10-24 09:00）\n"
+		errorMsg += "2. 结束时间（格式：YYYY-MM-DD HH:mm，如 2025-10-24 11:00）\n"
+		errorMsg += "3. 外出原因\n\n"
+		errorMsg += "示例：2025-10-24 09:00 到 2025-10-24 11:00 我要拜访客户"
+		return "", fmt.Errorf(errorMsg)
+	}
+
+	req := domain.Approval{
+		Type:  int(model.GoOutApproval),
+		GoOut: &goOutData,
+	}
+
+	fmt.Printf("[DEBUG] 完整外出审批数据: %+v\n", req)
+	fmt.Printf("[DEBUG] GoOut详情: StartTime=%d, EndTime=%d, Reason=%s\n",
+		goOutData.StartTime, goOutData.EndTime, goOutData.Reason)
+
+	addRes, err := curl.PostRequest(token.GetTokenStr(ctx), a.svc.Config.Host+"/v1/approval", req)
+	if err != nil {
+		return "", fmt.Errorf("failed to create go out approval: %w", err)
+	}
+
+	fmt.Printf("[DEBUG] 外出审批API响应: %s\n", string(addRes))
 
 	var idResp domain.IdRespInfo
 	if err := json.Unmarshal(addRes, &idResp); err != nil {

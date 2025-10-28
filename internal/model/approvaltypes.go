@@ -190,9 +190,10 @@ type (
 
 	// GoOut 外出
 	GoOut struct {
-		StartTime int64  `bson:"startTime,omitempty"` //开始时间
-		EndTime   int64  `bson:"endTime,omitempty"`   //结束时间
-		Reason    string `bson:"reason,omitempty"`    //请假原由
+		StartTime int64   `bson:"startTime,omitempty"` //开始时间
+		EndTime   int64   `bson:"endTime,omitempty"`   //结束时间
+		Duration  float32 `bson:"duration,omitempty"`  //时长(小时)
+		Reason    string  `bson:"reason,omitempty"`    //外出原由
 	}
 
 	// ..
@@ -239,6 +240,7 @@ func (m *Approval) ToDomainApprovalInfo() *domain.ApprovalInfoResp {
 		res.GoOut = &domain.GoOut{
 			StartTime: m.GoOut.StartTime,
 			EndTime:   m.GoOut.EndTime,
+			Duration:  m.GoOut.Duration,
 			Reason:    m.GoOut.Reason,
 		}
 	}
