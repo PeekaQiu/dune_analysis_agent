@@ -63,7 +63,7 @@ func NewMakeCard(svc *svc.ServiceContext) *MakeCard {
 			Type:        "int64",
 		}, {
 			Name:        "workCheckType",
-			Description: "replacement card type; enum : 1. Work card. 2. Work card; number to be completed",
+			Description: "replacement card type; enum: 1=上班卡(On-work check), 2=下班卡(Off-work check)",
 			Type:        "int",
 		},
 	})

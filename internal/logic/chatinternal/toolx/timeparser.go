@@ -123,6 +123,47 @@ func parseTimeExpression(expr string) (int64, error) {
 			targetTime = time.Date(now.Year(), now.Month(), now.Day()+days, 0, 0, 0, 0, now.Location())
 			hasDate = true
 		}
+	} else if strings.Contains(expr, "上周") {
+		// 上周的某一天
+		daysToSubtract := 7
+		if strings.Contains(expr, "上周一") || strings.Contains(expr, "上周1") {
+			daysToSubtract = int(now.Weekday()) + 6 // 到上周一的天数
+			if now.Weekday() == time.Sunday {
+				daysToSubtract = 6
+			}
+		} else if strings.Contains(expr, "上周二") || strings.Contains(expr, "上周2") {
+			daysToSubtract = int(now.Weekday()) + 5
+			if now.Weekday() == time.Sunday {
+				daysToSubtract = 12
+			}
+		} else if strings.Contains(expr, "上周三") || strings.Contains(expr, "上周3") {
+			daysToSubtract = int(now.Weekday()) + 4
+			if now.Weekday() == time.Sunday {
+				daysToSubtract = 11
+			}
+		} else if strings.Contains(expr, "上周四") || strings.Contains(expr, "上周4") {
+			daysToSubtract = int(now.Weekday()) + 3
+			if now.Weekday() == time.Sunday {
+				daysToSubtract = 10
+			}
+		} else if strings.Contains(expr, "上周五") || strings.Contains(expr, "上周5") {
+			daysToSubtract = int(now.Weekday()) + 2
+			if now.Weekday() == time.Sunday {
+				daysToSubtract = 9
+			}
+		} else if strings.Contains(expr, "上周六") || strings.Contains(expr, "上周6") {
+			daysToSubtract = int(now.Weekday()) + 1
+			if now.Weekday() == time.Sunday {
+				daysToSubtract = 8
+			}
+		} else if strings.Contains(expr, "上周日") || strings.Contains(expr, "上周天") || strings.Contains(expr, "上周7") {
+			daysToSubtract = int(now.Weekday())
+			if now.Weekday() == time.Sunday {
+				daysToSubtract = 7
+			}
+		}
+		targetTime = time.Date(now.Year(), now.Month(), now.Day()-daysToSubtract, 0, 0, 0, 0, now.Location())
+		hasDate = true
 	} else if strings.Contains(expr, "下周") {
 		// 下周的某一天
 		daysToAdd := 7
@@ -218,7 +259,17 @@ func parseTimeExpression(expr string) (int64, error) {
 
 	// 如果没有指定具体时间，根据时间段设置默认时间
 	if !hasTime {
-		if strings.Contains(expr, "上午") || strings.Contains(expr, "早上") {
+		// 优先处理上班/下班（更具体的场景）
+		if strings.Contains(expr, "下班") {
+			hour = 18 // 默认下班时间18:00
+			minute = 0
+		} else if strings.Contains(expr, "上班") {
+			hour = 9 // 默认上班时间9:00
+			minute = 0
+		} else if strings.Contains(expr, "中午") {
+			hour = 12
+			minute = 0
+		} else if strings.Contains(expr, "上午") || strings.Contains(expr, "早上") {
 			hour = 9
 			minute = 0
 		} else if strings.Contains(expr, "下午") {
@@ -226,9 +277,6 @@ func parseTimeExpression(expr string) (int64, error) {
 			minute = 0
 		} else if strings.Contains(expr, "晚上") {
 			hour = 19
-			minute = 0
-		} else if strings.Contains(expr, "中午") {
-			hour = 12
 			minute = 0
 		} else {
 			// 默认为当前时间的下一个整点
