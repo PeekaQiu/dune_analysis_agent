@@ -10,6 +10,7 @@ import (
 	"github.com/tmc/langchaingo/embeddings"
 	"github.com/tmc/langchaingo/vectorstores/redisvector"
 	"os"
+	"path/filepath"
 )
 
 type KnowledgeUpdate struct {
@@ -69,6 +70,15 @@ func (k *KnowledgeUpdate) Call(ctx context.Context, input string) (string, error
 	file := data.(map[string]any)
 
 	filePath := fmt.Sprintf("%v", file["path"])
+
+	// 如果是相对路径,转换为绝对路径
+	if !filepath.IsAbs(filePath) {
+		workDir, err := os.Getwd()
+		if err != nil {
+			return "", fmt.Errorf("获取工作目录失败: %v", err)
+		}
+		filePath = filepath.Join(workDir, filePath)
+	}
 
 	// 检查文件是否存在
 	if _, err := os.Stat(filePath); os.IsNotExist(err) {

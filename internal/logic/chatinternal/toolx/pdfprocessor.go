@@ -1,12 +1,13 @@
 package toolx
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"os"
-	"os/exec"
 	"strings"
 
+	"github.com/gen2brain/go-fitz"
 	"github.com/tmc/langchaingo/schema"
 )
 
@@ -18,21 +19,36 @@ func NewPDFProcessor() *PDFProcessor {
 	return &PDFProcessor{}
 }
 
-// ExtractTextFromPDF 从PDF文件中提取文本，使用pdftotext命令解决中文乱码问题
+// ExtractTextFromPDF 从PDF文件中提取文本，使用go-fitz库（基于MuPDF）解决中文乱码问题
 func (p *PDFProcessor) ExtractTextFromPDF(filePath string) (string, error) {
 	// 验证文件存在
 	if _, err := os.Stat(filePath); err != nil {
 		return "", fmt.Errorf("文件不存在: %v", err)
 	}
 
-	// 使用pdftotext命令提取PDF文本内容
-	cmd := exec.Command("pdftotext", filePath, "-")
-	output, err := cmd.Output()
+	// 打开PDF文档
+	doc, err := fitz.New(filePath)
 	if err != nil {
-		return "", fmt.Errorf("无法提取PDF文本，请确保安装了pdftotext工具: %v", err)
+		return "", fmt.Errorf("无法打开PDF文件: %v", err)
+	}
+	defer doc.Close()
+
+	// 提取所有页面的文本
+	var buf bytes.Buffer
+	totalPages := doc.NumPage()
+
+	for n := 0; n < totalPages; n++ {
+		text, err := doc.Text(n)
+		if err != nil {
+			// 记录警告但继续处理其他页面
+			fmt.Printf("警告: 无法提取第 %d 页: %v\n", n+1, err)
+			continue
+		}
+		buf.WriteString(text)
+		buf.WriteString("\n")
 	}
 
-	pdfText := string(output)
+	pdfText := buf.String()
 	if len(strings.TrimSpace(pdfText)) == 0 {
 		return "", fmt.Errorf("PDF文件中没有提取到有效文本内容")
 	}
@@ -40,8 +56,8 @@ func (p *PDFProcessor) ExtractTextFromPDF(filePath string) (string, error) {
 	// 清理文本
 	cleanedText := p.cleanText(pdfText)
 
-	fmt.Printf("PDF文本提取成功，总长度: %d 字符，预览: %.200s\n",
-		len(cleanedText), cleanedText)
+	fmt.Printf("PDF文本提取成功，总页数: %d，总长度: %d 字符，预览: %.200s\n",
+		totalPages, len(cleanedText), cleanedText)
 
 	return cleanedText, nil
 }
