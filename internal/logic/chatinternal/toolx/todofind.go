@@ -62,7 +62,9 @@ func (t *TodoFind) Name() string {
 func (t *TodoFind) Description() string {
 	return `
 	a todo find interface.
-	use when you need to find a todo.
+	use when you need to find, query, search or list todos.
+	use when user asks: "我的待办", "查询待办", "有哪些待办", "待办事项", "find my todos", etc.
+	If user doesn't provide specific conditions (id, startTime, endTime), query all todos by leaving those fields empty.
 	If the condition is null, return {}
 	keep Chinese output.` + t.outputparser.GetFormatInstructions()
 }
