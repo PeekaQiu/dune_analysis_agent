@@ -46,7 +46,9 @@ func (a *ApprovalFind) Name() string {
 func (a *ApprovalFind) Description() string {
 	return `
 	a approval find interface.
-	use when you need to find a approval.
+	use when you need to find, query, search or list approvals.
+	use when user asks: "我的审批", "查询审批", "有哪些审批", "审批单", "find my approvals", "审批进度", "审批状态", etc.
+	If user doesn't provide specific conditions (id, type, status, createId), query all approvals of current user by leaving those fields empty.
 	If the condition is null, return {}
 	keep Chinese output.
 ` + a.outputparser.GetFormatInstructions()
@@ -66,8 +68,14 @@ func (a *ApprovalFind) Call(ctx context.Context, input string) (string, error) {
 	if data == nil {
 		data = make(map[string]any)
 	}
-	if data["createId"] == nil {
-		data["createId"] = token.GetUId(ctx)
+	// AI查询时默认查询当前用户提交的审批（Type=1表示"我提交的"）
+	// 设置 type=1 和 userId=当前用户ID
+	data["type"] = 1                   // 查询"我提交的"审批
+	data["userId"] = token.GetUId(ctx) // 当前用户ID
+
+	// 设置查询数量限制，避免返回过多数据
+	if data["count"] == nil {
+		data["count"] = 10
 	}
 
 	res, err := curl.GetRequest(token.GetTokenStr(ctx), a.svc.Config.Host+"/v1/approval/list", data)

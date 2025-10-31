@@ -14,13 +14,13 @@ import (
 
 // TodoModel 待办事项数据访问接口，定义了待办事项相关的所有数据库操作方法
 type TodoModel interface {
-	Insert(ctx context.Context, data *Todo) error                                      // 插入新待办事项
-	List(ctx context.Context, req *domain.TodoListReq) ([]*Todo, int64, error)        // 分页查询待办事项列表
-	FindOne(ctx context.Context, id string) (*Todo, error)                            // 根据ID查找单个待办事项
-	Update(ctx context.Context, data *Todo) error                                     // 更新待办事项信息
-	UpdateFinished(ctx context.Context, data *Todo, isAllFinished bool) error        // 更新待办事项完成状态
-	UpdateRecords(ctx context.Context, data *Todo) error                              // 更新待办事项记录
-	Delete(ctx context.Context, id string) error                                      // 删除待办事项
+	Insert(ctx context.Context, data *Todo) error                              // 插入新待办事项
+	List(ctx context.Context, req *domain.TodoListReq) ([]*Todo, int64, error) // 分页查询待办事项列表
+	FindOne(ctx context.Context, id string) (*Todo, error)                     // 根据ID查找单个待办事项
+	Update(ctx context.Context, data *Todo) error                              // 更新待办事项信息
+	UpdateFinished(ctx context.Context, data *Todo, isAllFinished bool) error  // 更新待办事项完成状态
+	UpdateRecords(ctx context.Context, data *Todo) error                       // 更新待办事项记录
+	Delete(ctx context.Context, id string) error                               // 删除待办事项
 }
 
 // defaultTodoModel 待办事项数据访问的默认实现
@@ -70,14 +70,14 @@ func (m *defaultTodoModel) FindOne(ctx context.Context, id string) (*Todo, error
 // List 分页查询待办事项列表，支持按用户ID和时间范围过滤
 func (m *defaultTodoModel) List(ctx context.Context, req *domain.TodoListReq) ([]*Todo, int64, error) {
 	var (
-		data []*Todo
-		opt = &options.FindOptions{}
+		data   []*Todo
+		opt    = &options.FindOptions{}
 		filter = bson.M{}
 	)
 	opt.Limit, opt.Skip = Pagination(req.Page, req.Count) // 设置分页参数
 
-	if len(req.UserId) > 0 { // 按用户ID过滤
-		filter["user_id"] = req.UserId
+	if len(req.UserId) > 0 { // 按用户ID过滤（查询该用户作为执行人的待办）
+		filter["executes.userId"] = req.UserId
 	}
 	if req.StartTime > 0 { // 按开始时间过滤
 		filter["create_at"] = bson.M{
@@ -89,7 +89,7 @@ func (m *defaultTodoModel) List(ctx context.Context, req *domain.TodoListReq) ([
 			"$lte": req.EndTime,
 		}
 	}
-	err := entityList(ctx, m.col, filter, &data,opt) // 查询待办事项数据
+	err := entityList(ctx, m.col, filter, &data, opt) // 查询待办事项数据
 	if err != nil {
 		return nil, 0, err
 	}
@@ -112,7 +112,7 @@ func (m *defaultTodoModel) Update(ctx context.Context, data *Todo) error {
 // UpdateFinished 更新待办事项完成状态，更新执行人状态，如果所有人完成则更新整体状态
 func (m *defaultTodoModel) UpdateFinished(ctx context.Context, data *Todo, isAllFinished bool) error {
 	update := bson.M{
-		"executes": data.Executes,    // 更新执行人状态
+		"executes":  data.Executes,     // 更新执行人状态
 		"update_at": time.Now().Unix(), // 更新时间戳
 	}
 
@@ -127,7 +127,7 @@ func (m *defaultTodoModel) UpdateFinished(ctx context.Context, data *Todo, isAll
 // UpdateRecords 更新待办事项的操作记录列表
 func (m *defaultTodoModel) UpdateRecords(ctx context.Context, data *Todo) error {
 	update := bson.M{
-		"records": data.Records,        // 更新记录列表
+		"records":   data.Records,      // 更新记录列表
 		"update_at": time.Now().Unix(), // 更新时间戳
 	}
 	_, err := m.col.UpdateOne(ctx, bson.M{"_id": data.ID}, bson.M{"$set": update}) // 使用$set操作符

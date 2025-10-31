@@ -218,6 +218,7 @@ func (l *todo) CreateRecord(ctx context.Context, req *domain.TodoRecord) (err er
 
 // List 获取待办事项列表，自动检查并更新超时状态
 func (l *todo) List(ctx context.Context, req *domain.TodoListReq) (resp *domain.TodoListResp, err error) {
+	tlog.InfoCtx(ctx, "todo list request:", req)
 	data, count, err := l.svcCtx.TodoModel.List(ctx, req)
 	if err != nil {
 		return nil, err
