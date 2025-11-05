@@ -720,10 +720,10 @@ curl -X POST http://localhost:8888/v1/chat \
 ---
 
 ## 📚 相关文档
-- [Todo API测试指南](./Todo_API_测试指南.md)
-- [Approval API测试指南](./Approval_API_测试指南.md)
-- [AI Chat API测试指南](./AI_Chat_API_测试指南.md)
-- [Department API测试指南](./Department_API_完整测试指南.md)
+- [Todo API测试指南](Todo_API_测试指南.md)
+- [Approval API测试指南](Approval_API_测试指南.md)
+- [AI Chat API测试指南](AI_Chat_API_测试指南.md)
+- [Department API测试指南](Department_API_完整测试指南.md)
 
 ---
 
