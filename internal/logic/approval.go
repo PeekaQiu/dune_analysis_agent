@@ -140,14 +140,45 @@ func (l *approval) Create(ctx context.Context, req *domain.Approval) (resp *doma
 	approval.Abstract = abstract
 
 	// 设置审批流程：根据部门层级确定审批人
-	depUser, err := l.svcCtx.DepartmentUserModel.FindByUserId(ctx, user.ID.Hex())
+	// 关键：需要找到用户实际直接所属的部门（层级最深的部门），而不是级联关联的父部门
+	allDepUsers, err := l.svcCtx.DepartmentUserModel.List(ctx, &domain.DepartmentListReq{})
 	if err != nil {
 		return
 	}
-	// 获取申请人所在部门信息
-	dep, err := l.svcCtx.DepartmentModel.FindOne(ctx, depUser.DepId)
+
+	// 获取用户所有部门关联
+	var userDepIds []string
+	for _, du := range allDepUsers {
+		if du.UserId == user.ID.Hex() {
+			userDepIds = append(userDepIds, du.DepId)
+		}
+	}
+
+	if len(userDepIds) == 0 {
+		return nil, errors.New("用户未关联任何部���")
+	}
+
+	// 查询所有这些部门的详细信息
+	userDeps, err := l.svcCtx.DepartmentModel.List(ctx, &domain.DepartmentListReq{
+		DepIds: userDepIds,
+	})
 	if err != nil {
 		return
+	}
+
+	// 找出层级最深的部门（ParentPath最长的，即用户实际直接所属的部门）
+	var dep *model.Department
+	maxPathLen := -1
+	for _, d := range userDeps {
+		pathLen := len(d.ParentPath)
+		if pathLen > maxPathLen {
+			maxPathLen = pathLen
+			dep = d
+		}
+	}
+
+	if dep == nil {
+		return nil, errors.New("未找到用户所属部门")
 	}
 
 	// 解析部门父级路径，构建审批层级
