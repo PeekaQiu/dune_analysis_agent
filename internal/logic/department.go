@@ -273,68 +273,96 @@ func (l *department) Delete(ctx context.Context, req *domain.IdPathReq) (err err
 	}
 
 	// 如果有父部门，智能地从父部门删除该负责人
-	// 关键：只有当负责人不在该父部门的任何其他子部门中时，才从父部门删除
+	// 关键：只有当负责人不在该父部门管辖的任何其他部门中时，才从父部门删除
 	if len(dep.ParentPath) > 0 {
 		parentIds := model.ParseParentPath(dep.ParentPath)
 
-		// 获取所有部门（用于查找子部门）
-		allDeps, err := l.svcCtx.DepartmentModel.All(ctx)
+		// 查询该负责人在所有部门中的关联
+		allUserDeps, err := l.svcCtx.DepartmentUserModel.List(ctx, &domain.DepartmentListReq{})
 		if err != nil {
 			return err
 		}
 
-		// 从每个父部门检查并可能删除该负责人
-		for _, parentId := range parentIds {
-			// 查找该父部门的所有直接子部门
-			childDeps := make([]*model.Department, 0)
-			for _, d := range allDeps {
-				if d.ParentId == parentId {
-					childDeps = append(childDeps, d)
-				}
+		// 获取该负责人当前所在的所有部门ID（排除刚删除的部门）
+		leaderDepIds := make(map[string]bool)
+		for _, ud := range allUserDeps {
+			if ud.UserId == leaderId && ud.DepId != req.Id {
+				leaderDepIds[ud.DepId] = true
 			}
+		}
 
-			// 检查该负责人是否还在该父部门的任何子部门中
-			stillInChildDep := false
-			for _, childDep := range childDeps {
-				// 跳过当前要删除的部门（因为已经删除了关联）
-				if childDep.ID.Hex() == req.Id {
-					continue
-				}
-
-				// 检查负责人是否在这个子部门中
-				childDepUsers, err := l.svcCtx.DepartmentUserModel.List(ctx, &domain.DepartmentListReq{DepId: childDep.ID.Hex()})
+		// 如果负责人已经不在任何部门了，直接从所有父部门删除
+		if len(leaderDepIds) == 0 {
+			for _, parentId := range parentIds {
+				parentDepUsers, err := l.svcCtx.DepartmentUserModel.List(ctx, &domain.DepartmentListReq{DepId: parentId})
 				if err != nil {
 					continue
 				}
 
-				for _, cdu := range childDepUsers {
-					if cdu.UserId == leaderId {
-						stillInChildDep = true
+				for _, pdu := range parentDepUsers {
+					if pdu.UserId == leaderId {
+						l.svcCtx.DepartmentUserModel.Delete(ctx, pdu.ID.Hex())
+						break
+					}
+				}
+			}
+		} else {
+			// 获取所有部门信息
+			allDeps, err := l.svcCtx.DepartmentModel.All(ctx)
+			if err != nil {
+				return err
+			}
+
+			// 构建部门ID到部门的映射
+			depMap := make(map[string]*model.Department)
+			for _, d := range allDeps {
+				depMap[d.ID.Hex()] = d
+			}
+
+			// 关键修复：反转parentIds顺序，从近到远逐级处理
+			// ParseParentPath返回的是从远到近的顺序，需要反转
+			for i := len(parentIds) - 1; i >= 0; i-- {
+				parentId := parentIds[i]
+
+				// 检查负责人是否还在该父部门管辖的其他部门中
+				// 关键：排除当前要检查的父部门自己
+				stillUnderThisParent := false
+
+				for leaderDepId := range leaderDepIds {
+					// 跳过当前检查的父部门自己
+					if leaderDepId == parentId {
+						continue
+					}
+
+					leaderDep, exists := depMap[leaderDepId]
+					if !exists {
+						continue
+					}
+
+					// 检查这个负责人所在的部门是否在当前父部门的管辖下
+					if strings.Contains(leaderDep.ParentPath, parentId) || leaderDep.ParentId == parentId {
+						stillUnderThisParent = true
 						break
 					}
 				}
 
-				if stillInChildDep {
-					break
-				}
-			}
+				// 只有当负责人不在该父部门管辖的任何部门中时，才从父部门删除
+				if !stillUnderThisParent {
+					parentDepUsers, err := l.svcCtx.DepartmentUserModel.List(ctx, &domain.DepartmentListReq{DepId: parentId})
+					if err != nil {
+						continue
+					}
 
-			// 只有当负责人不在该父部门的任何子部门中时，才从父部门删除
-			if !stillInChildDep {
-				parentDepUsers, err := l.svcCtx.DepartmentUserModel.List(ctx, &domain.DepartmentListReq{DepId: parentId})
-				if err != nil {
-					continue // 查询失败则跳过
-				}
-
-				// 找到并删除关联记录
-				for _, pdu := range parentDepUsers {
-					if pdu.UserId == leaderId {
-						err = l.svcCtx.DepartmentUserModel.Delete(ctx, pdu.ID.Hex())
-						if err != nil {
-							// 删除失败，记录错误但继续处理
-							continue
+					for _, pdu := range parentDepUsers {
+						if pdu.UserId == leaderId {
+							err = l.svcCtx.DepartmentUserModel.Delete(ctx, pdu.ID.Hex())
+							if err != nil {
+								continue
+							}
+							// 删除成功后，从leaderDepIds中移除这个父部门
+							delete(leaderDepIds, parentId)
+							break
 						}
-						break
 					}
 				}
 			}
@@ -582,12 +610,44 @@ func (l *department) RemoveDepartmentUser(ctx context.Context, req *domain.Remov
 	}
 
 	// 2. 如果有上级部门,需要智能地从上级部门删除该用户
-	// 关键：只有当用户不在该父部门的任何其他子部门中时，才从父部门删除
+	// 关键：只有当用户不在该父部门管辖的任何其他部门中时，才从父部门删除
 	if len(dep.ParentPath) > 0 {
 		// 解析父路径获取所有上级部门ID
 		parentIds := model.ParseParentPath(dep.ParentPath)
 
-		// 获取所有部门（用于查找子部门）
+		// 查询该用户在所有部门中的关联（用于判断用户还在哪些部门）
+		allUserDeps, err := l.svcCtx.DepartmentUserModel.List(ctx, &domain.DepartmentListReq{})
+		if err != nil {
+			return err
+		}
+
+		// 获取该用户当前所在的所有部门ID（排除刚删除的部门）
+		userDepIds := make(map[string]bool)
+		for _, ud := range allUserDeps {
+			if ud.UserId == req.UserId && ud.DepId != req.DepId {
+				userDepIds[ud.DepId] = true
+			}
+		}
+
+		// 如果用户已经不在任何部门了，直接从所有父部门删除
+		if len(userDepIds) == 0 {
+			for _, parentId := range parentIds {
+				parentDepUsers, err := l.svcCtx.DepartmentUserModel.List(ctx, &domain.DepartmentListReq{DepId: parentId})
+				if err != nil {
+					continue
+				}
+
+				for _, pdu := range parentDepUsers {
+					if pdu.UserId == req.UserId {
+						l.svcCtx.DepartmentUserModel.Delete(ctx, pdu.ID.Hex())
+						break
+					}
+				}
+			}
+			return nil
+		}
+
+		// 获取所有部门信息（用于检查部门的ParentPath）
 		allDeps, err := l.svcCtx.DepartmentModel.All(ctx)
 		if err != nil {
 			return err
@@ -599,58 +659,54 @@ func (l *department) RemoveDepartmentUser(ctx context.Context, req *domain.Remov
 			depMap[d.ID.Hex()] = d
 		}
 
-		// 从每个上级部门检查并可能删除该用户
-		for _, parentId := range parentIds {
-			// 查找该父部门的所有直接子部门
-			childDeps := make([]*model.Department, 0)
-			for _, d := range allDeps {
-				if d.ParentId == parentId {
-					childDeps = append(childDeps, d)
-				}
-			}
+		// 关键修复：反转parentIds顺序，从近到远逐级处理（技术研发部 -> 公司总部）
+		// ParseParentPath返回的是从远到近的顺序，需要反转
+		for i := len(parentIds) - 1; i >= 0; i-- {
+			parentId := parentIds[i]
 
-			// 检查该用户是否还在该父部门的任何子部门中
-			stillInChildDep := false
-			for _, childDep := range childDeps {
-				// 跳过当前要删除的部门（因为已经删除了）
-				if childDep.ID.Hex() == req.DepId {
+			// 检查用户是否还在该父部门管辖的其他部门中
+			// 关键：排除当前要检查的父部门自己
+			stillUnderThisParent := false
+
+			for userDepId := range userDepIds {
+				// 跳过当前检查的父部门自己
+				if userDepId == parentId {
 					continue
 				}
 
-				// 检查用户是否在这个子部门中
-				childDepUsers, err := l.svcCtx.DepartmentUserModel.List(ctx, &domain.DepartmentListReq{DepId: childDep.ID.Hex()})
-				if err != nil {
+				userDep, exists := depMap[userDepId]
+				if !exists {
 					continue
 				}
 
-				for _, cdu := range childDepUsers {
-					if cdu.UserId == req.UserId {
-						stillInChildDep = true
-						break
-					}
+				// 检查这个用户所在的部门是否在当前父部门的管辖下
+				// 方法1：检查ParentPath是否包含parentId
+				if strings.Contains(userDep.ParentPath, parentId) {
+					stillUnderThisParent = true
+					break
 				}
-
-				if stillInChildDep {
+				// 方法2：检查ParentId是否等于parentId
+				if userDep.ParentId == parentId {
+					stillUnderThisParent = true
 					break
 				}
 			}
 
-			// 只有当用户不在该父部门的任何子部门中时，才从父部门删除
-			if !stillInChildDep {
-				// 查找该用户在上级部门的关联记录
+			// 只有当用户不在该父部门管辖的任何部门中时，才从父部门删除
+			if !stillUnderThisParent {
 				parentDepUsers, err := l.svcCtx.DepartmentUserModel.List(ctx, &domain.DepartmentListReq{DepId: parentId})
 				if err != nil {
-					continue // 查询失败则跳过该上级部门
+					continue
 				}
 
-				// 找到并删除关联记录
 				for _, pdu := range parentDepUsers {
 					if pdu.UserId == req.UserId {
 						err = l.svcCtx.DepartmentUserModel.Delete(ctx, pdu.ID.Hex())
 						if err != nil {
-							// 删除失败,记录错误但继续处理其他部门
 							continue
 						}
+						// 删除成功后，从userDepIds中移除这个父部门
+						delete(userDepIds, parentId)
 						break
 					}
 				}
