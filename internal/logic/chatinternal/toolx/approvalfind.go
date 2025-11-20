@@ -8,9 +8,16 @@ import (
 	"AIWorkHelper/internal/domain"
 	"AIWorkHelper/internal/svc"
 	"AIWorkHelper/pkg/curl"
+	"AIWorkHelper/pkg/httpx"
 	"AIWorkHelper/pkg/langchain/outputparserx"
 	"AIWorkHelper/pkg/token"
 	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+
 	"github.com/tmc/langchaingo/callbacks"
 )
 
@@ -91,5 +98,134 @@ func (a *ApprovalFind) Call(ctx context.Context, input string) (string, error) {
 		a.Callback.HandleText(ctx, "approval find end data : "+string(res))
 	}
 
-	return ResParser(res, domain.ApprovalFind, nil)
+	// 解析API响应并格式化输出（对标Java版本的handleFindApproval方法）
+	return a.formatApprovalList(res)
+}
+
+// formatApprovalList 格式化审批列表输出
+// 对标Java版本的handleFindApproval方法（ApprovalAIHandler.java:326-371）
+func (a *ApprovalFind) formatApprovalList(res []byte) (string, error) {
+	// 解析HTTP响应
+	var apiResponse httpx.Response
+	if err := json.Unmarshal(res, &apiResponse); err != nil {
+		return "", err
+	}
+
+	// 检查响应状态码
+	if apiResponse.Code != 200 {
+		return "", errors.New(apiResponse.Msg)
+	}
+
+	// 解析审批列表数据
+	var listResp domain.ApprovalListResp
+	dataBytes, err := json.Marshal(apiResponse.Data)
+	if err != nil {
+		return "", err
+	}
+	if err := json.Unmarshal(dataBytes, &listResp); err != nil {
+		return "", err
+	}
+
+	// 如果没有审批记录
+	if listResp.List == nil || len(listResp.List) == 0 {
+		return "您当前没有审批记录。", nil
+	}
+
+	// 格式化输出审批列表（对标Java版本第343-365行）
+	var result strings.Builder
+	result.WriteString(fmt.Sprintf("📋 找到 %d 个审批单:\n\n", len(listResp.List)))
+
+	for i, approval := range listResp.List {
+		// 格式化序号和标题
+		result.WriteString(fmt.Sprintf("%d. 【%s 提交的】%s\n",
+			i+1,
+			getCreatorName(approval),
+			getApprovalTitle(approval)))
+
+		// 格式化状态
+		result.WriteString(fmt.Sprintf("   📌 类型: %s\n", getApprovalTypeName(approval.Type)))
+		result.WriteString(fmt.Sprintf("   📊 状态: %s\n", getApprovalStatusName(approval.Status)))
+
+		// 格式化创建时间
+		result.WriteString(fmt.Sprintf("   🕐 创建时间: %s\n",
+			formatTimestamp(approval.CreateAt)))
+
+		// 根据审批类型显示详细信息
+		result.WriteString(fmt.Sprintf("   📝 详情: 【%s】 %s\n",
+			approval.Title, approval.Abstract))
+
+		result.WriteString("\n")
+	}
+
+	return result.String(), nil
+}
+
+// getCreatorName 获取创建者名称
+func getCreatorName(approval *domain.ApprovalList) string {
+	// 从标题中提取创建者名称（标题格式通常为"【创建者】xxx审批"）
+	title := approval.Title
+	if strings.Contains(title, "【") && strings.Contains(title, "】") {
+		start := strings.Index(title, "【") + len("【")
+		end := strings.Index(title, "】")
+		if start < end {
+			return title[start:end]
+		}
+	}
+	return "未知"
+}
+
+// getApprovalTitle 获取审批标题
+func getApprovalTitle(approval *domain.ApprovalList) string {
+	return approval.Title
+}
+
+// getApprovalTypeName 获取审批类型名称（对标Java版本ApprovalType枚举）
+func getApprovalTypeName(approvalType int) string {
+	switch approvalType {
+	case 1:
+		return "通用审批"
+	case 2:
+		return "请假审批"
+	case 3:
+		return "补卡审批"
+	case 4:
+		return "外出审批"
+	case 5:
+		return "报销审批"
+	case 6:
+		return "付款审批"
+	case 7:
+		return "采购审批"
+	case 8:
+		return "收款审批"
+	default:
+		return "其他"
+	}
+}
+
+// getApprovalStatusName 获取审批状态名称（对标Java版本ApprovalStatus枚举）
+func getApprovalStatusName(status int) string {
+	switch status {
+	case 0:
+		return "未开始"
+	case 1:
+		return "进行中"
+	case 2:
+		return "已通过"
+	case 3:
+		return "已撤销"
+	case 4:
+		return "已拒绝"
+	default:
+		return "未知状态"
+	}
+}
+
+// formatTimestamp 格式化时间戳（对标Java版本第395-404行）
+func formatTimestamp(timestamp int64) string {
+	if timestamp == 0 {
+		return "未设置"
+	}
+	t := time.Unix(timestamp, 0)
+	return t.Format("2006-01-02 15:04")
 }

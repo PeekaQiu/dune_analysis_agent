@@ -13,9 +13,16 @@ import (
 	"AIWorkHelper/internal/domain"
 	"AIWorkHelper/internal/svc"
 	"AIWorkHelper/pkg/curl"
+	"AIWorkHelper/pkg/httpx"
 	"AIWorkHelper/pkg/langchain/outputparserx"
 	"AIWorkHelper/pkg/token"
 	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+
 	"github.com/tmc/langchaingo/callbacks"
 )
 
@@ -98,9 +105,16 @@ func (t *TodoFind) Call(ctx context.Context, input string) (string, error) {
 
 	// 调用API查询待办事项
 	res, err := curl.GetRequest(token.GetTokenStr(ctx), t.svc.Config.Host+"/v1/todo/list", data)
+	if err != nil {
+		return "", err
+	}
 
-	// 解析并返回查询结果
-	return ResParser(res, domain.TodoFind, err)
+	if t.callback != nil {
+		t.callback.HandleText(ctx, "todo find end data : "+string(res))
+	}
+
+	// 解析API响应并格式化输出（对标Java版本的handleFindTodo方法）
+	return t.formatTodoList(res)
 }
 
 // conversionTime 转换时间字段格式，将float64转换为int64
@@ -109,4 +123,88 @@ func conversionTime(filed string, data map[string]any) {
 		tmp := v.(float64)
 		data[filed] = int64(tmp)
 	}
+}
+
+// formatTodoList 格式化待办列表输出
+// 对标Java版本的handleFindTodo方法（TodoAIHandler.java:263-317）
+func (t *TodoFind) formatTodoList(res []byte) (string, error) {
+	// 解析HTTP响应
+	var apiResponse httpx.Response
+	if err := json.Unmarshal(res, &apiResponse); err != nil {
+		return "", err
+	}
+
+	// 检查响应状态码
+	if apiResponse.Code != 200 {
+		return "", errors.New(apiResponse.Msg)
+	}
+
+	// 解析待办列表数据
+	var listResp domain.TodoListResp
+	dataBytes, err := json.Marshal(apiResponse.Data)
+	if err != nil {
+		return "", err
+	}
+	if err := json.Unmarshal(dataBytes, &listResp); err != nil {
+		return "", err
+	}
+
+	// 如果没有待办事项
+	if listResp.List == nil || len(listResp.List) == 0 {
+		return "您当前没有待办事项。", nil
+	}
+
+	// 格式化输出待办列表（对标Java版本第296-311行）
+	var result strings.Builder
+	result.WriteString("您的待办事项:\n\n")
+
+	for i, todo := range listResp.List {
+		// 格式化序号和标题
+		result.WriteString(fmt.Sprintf("%d. %s\n", i+1, todo.Title))
+
+		// 格式化状态
+		result.WriteString(fmt.Sprintf("   状态: %s\n", getTodoStatusName(todo.TodoStatus)))
+
+		// 格式化截止时间
+		result.WriteString(fmt.Sprintf("   截止时间: %s\n", formatTodoTimestamp(todo.DeadlineAt)))
+
+		// 如果有描述则显示
+		if todo.Desc != "" {
+			result.WriteString(fmt.Sprintf("   描述: %s\n", todo.Desc))
+		}
+
+		result.WriteString("\n")
+	}
+
+	return result.String(), nil
+}
+
+// getTodoStatusName 获取待办状态名称（对标Java版本TodoStatus枚举）
+// Java版本: TodoStatus.java
+// PENDING(1, "待处理"), IN_PROGRESS(2, "进行中"), FINISHED(3, "已完成"),
+// CANCELLED(4, "已取消"), TIMEOUT(5, "已超时")
+func getTodoStatusName(status int) string {
+	switch status {
+	case 1:
+		return "待处理"
+	case 2:
+		return "进行中"
+	case 3:
+		return "已完成"
+	case 4:
+		return "已取消"
+	case 5:
+		return "已超时"
+	default:
+		return "未知状态"
+	}
+}
+
+// formatTodoTimestamp 格式化待办时间戳（对标Java版本第349-358行）
+func formatTodoTimestamp(timestamp int64) string {
+	if timestamp == 0 {
+		return "未设置"
+	}
+	t := time.Unix(timestamp, 0)
+	return t.Format("2006-01-02 15:04")
 }
