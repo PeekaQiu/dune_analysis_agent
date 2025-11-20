@@ -1,3 +1,7 @@
+/**
+ * @author: 公众号：IT杨秀才
+ * @doc:后端，AI知识进阶，后端面试场景题大全：https://golangstar.cn/
+ */
 // Package xerr 提供了增强的错误处理功能，支持错误包装和调用栈信息追踪
 package xerr
 

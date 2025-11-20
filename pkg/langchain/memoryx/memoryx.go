@@ -1,3 +1,7 @@
+/**
+ * @author: 公众号：IT杨秀才
+ * @doc:后端，AI知识进阶，后端面试场景题大全：https://golangstar.cn/
+ */
 // Package memoryx 提供多会话内存管理功能，支持为不同聊天会话维护独立的对话记忆
 package memoryx
 
