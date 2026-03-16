@@ -57,6 +57,26 @@ type UpdatePasswordReq struct {
 	NewPwd string `json:"newPwd"` // 新密码
 }
 
+// CreateGroupReq 创建群聊请求
+// 对应前端: CreateGroupRequest
+type CreateGroupReq struct {
+	GroupId   string   `json:"groupId" binding:"required"`   // 群聊ID
+	GroupName string   `json:"groupName" binding:"required"` // 群聊名称
+	MemberIds []string `json:"memberIds" binding:"required"` // 群成员ID列表（不包括创建者）
+}
+
+// AddGroupMembersReq 添加群成员请求
+type AddGroupMembersReq struct {
+	GroupId   string   `json:"groupId" binding:"required"`   // 群聊ID
+	MemberIds []string `json:"memberIds" binding:"required"` // 要添加的群成员ID列表
+}
+
+// GroupPathReq 群聊路径参数
+type GroupPathReq struct {
+	GroupId string `uri:"groupId" binding:"required"` // 群聊ID
+	UserId  string `uri:"userId"`                     // 用户ID（可选）
+}
+
 type Department struct {
 	Id         string            `json:"id, omitempty"`         // 部门ID
 	Name       string            `json:"name, omitempty"`       // 部门名称

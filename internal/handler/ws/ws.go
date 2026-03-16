@@ -61,9 +61,13 @@ func NewWs(svc *svc.ServiceContext) *Ws {
 
 // Run 启动WebSocket服务
 func (s *Ws) Run() {
-	http.HandleFunc("/ws", s.ServerWs) // 注册WebSocket处理路由
+	signalHandler := NewSignalWebSocketHandler(s.svc)
+
+	http.HandleFunc("/ws", s.ServerWs)
+	http.HandleFunc("/ws/signal", signalHandler.HandleWebSocket)
+
 	fmt.Println("启动websocket服务", s.svc.Config.Ws.Addr)
-	http.ListenAndServe(s.svc.Config.Ws.Addr, nil) // 启动HTTP服务监听WebSocket连接
+	http.ListenAndServe(s.svc.Config.Ws.Addr, nil)
 }
 
 // ServerWs WebSocket连接处理入口

@@ -1,40 +1,36 @@
-/**
- * @author: 公众号：IT杨秀才
- * @doc:后端，AI知识进阶，后端面试场景题大全：https://golangstar.cn/
- */
 package api
 
 import (
-	"AIWorkHelper/internal/logic"
 	"AIWorkHelper/internal/svc"
+
+	"github.com/gin-gonic/gin"
 )
 
-func initHandler(svc *svc.ServiceContext) []Handler {
-	// new logics
-	var (
-		chatLogic       = logic.NewChat(svc)
-		userLogic       = logic.NewUser(svc)
-		departmentLogic = logic.NewDepartment(svc)
-		todoLogic       = logic.NewTodo(svc)
-		approvalLogic   = logic.NewApproval(svc)
-	)
+func RegisterRoutes(r *gin.Engine, svcCtx *svc.ServiceContext) {
+	userHandler := NewUserHandler(svcCtx)
+	userHandler.RegisterRoutes(r)
 
-	// new handlers
-	var (
-		todo       = NewTodo(svc, todoLogic)
-		approval   = NewApproval(svc, approvalLogic)
-		chat       = NewChat(svc, chatLogic)
-		upload     = NewUpload(svc, chatLogic)
-		user       = NewUser(svc, userLogic)
-		department = NewDepartment(svc, departmentLogic)
-	)
+	departmentHandler := NewDepartmentHandler(svcCtx)
+	departmentHandler.RegisterRoutes(r)
 
-	return []Handler{
-		todo,
-		approval,
-		chat,
-		upload,
-		user,
-		department,
-	}
+	todoHandler := NewTodoHandler(svcCtx)
+	todoHandler.RegisterRoutes(r)
+
+	approvalHandler := NewApprovalHandler(svcCtx)
+	approvalHandler.RegisterRoutes(r)
+
+	chatHandler := NewChatHandler(svcCtx)
+	chatHandler.RegisterRoutes(r)
+
+	groupHandler := NewGroupHandler(svcCtx)
+	groupHandler.RegisterRoutes(r)
+
+	uploadHandler := NewUploadHandler(svcCtx)
+	uploadHandler.RegisterRoutes(r)
+
+	backtestHandler := NewBacktestHandler(svcCtx)
+	backtestHandler.RegisterRoutes(r)
+
+	smartMoneyHandler := NewSmartMoneyHandler(svcCtx)
+	smartMoneyHandler.RegisterRoutes(r)
 }
